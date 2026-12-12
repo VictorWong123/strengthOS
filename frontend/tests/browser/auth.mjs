@@ -97,10 +97,21 @@ await scenario('Google uses account selection and PKCE and recovers after browse
 
 await scenario('OAuth callback errors are cleaned with pending state', { authenticated: false }, async ({ page }) => {
   await page.addInitScript(() => sessionStorage.setItem('strengthos:oauth-return-to', JSON.stringify({ path: '/profile', createdAt: Date.now() })))
-  await page.goto(`${BASE}/login?error=access_denied&error_description=User+canceled`)
+  await page.goto(`${BASE}/login?returnTo=%2Fprofile&error=server_error&error_description=Provider+failed#error=access_denied&error_description=User+canceled`)
   await page.getByText('Google sign-in was canceled.').waitFor()
-  assert.equal(new URL(page.url()).searchParams.has('error'), false)
+  const cleanedUrl = new URL(page.url())
+  assert.equal(cleanedUrl.searchParams.has('error'), false)
+  assert.equal(cleanedUrl.searchParams.get('returnTo'), '/profile')
+  assert.equal(cleanedUrl.hash, '')
   assert.equal(await page.evaluate(() => sessionStorage.getItem('strengthos:oauth-return-to')), null)
+})
+
+await scenario('hash-only OAuth cancellation is shown and cleaned', { authenticated: false }, async ({ page }) => {
+  await page.goto(`${BASE}/login?returnTo=%2Fprofile#error=access_denied&error_description=User+canceled`)
+  await page.getByText('Google sign-in was canceled.').waitFor()
+  const cleanedUrl = new URL(page.url())
+  assert.equal(cleanedUrl.searchParams.get('returnTo'), '/profile')
+  assert.equal(cleanedUrl.hash, '')
 })
 
 await scenario('ordinary sessions cannot use the password reset route', {}, async ({ page }) => {

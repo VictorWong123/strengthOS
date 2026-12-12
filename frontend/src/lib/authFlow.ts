@@ -3,6 +3,7 @@ import { getSafeReturnTo } from './returnTo'
 const OAUTH_RETURN_TO_KEY = 'strengthos:oauth-return-to'
 const OAUTH_RETURN_TO_MAX_AGE_MS = 10 * 60 * 1000
 const WEB_APP_ORIGIN = 'https://strength-os-nu.vercel.app'
+const AUTH_ERROR_PARAMETERS = ['error', 'error_code', 'error_description'] as const
 
 type StoredReturnTo = {
   path: string
@@ -79,16 +80,26 @@ export function loginCallbackNotice(url = new URL(window.location.href)): string
     return 'Password updated. Sign in with your new password.'
   }
 
-  if (!url.searchParams.has('error') && !url.searchParams.has('error_description')) return null
-  const error = `${url.searchParams.get('error') ?? ''} ${url.searchParams.get('error_description') ?? ''}`.toLowerCase()
+  const hashParameters = new URLSearchParams(url.hash.startsWith('#') ? url.hash.slice(1) : url.hash)
+  const hasError = AUTH_ERROR_PARAMETERS.some(
+    (parameter) => url.searchParams.has(parameter) || hashParameters.has(parameter),
+  )
+  if (!hasError) return null
+  const error = AUTH_ERROR_PARAMETERS.flatMap((parameter) => [
+    url.searchParams.get(parameter) ?? '',
+    hashParameters.get(parameter) ?? '',
+  ]).join(' ').toLowerCase()
   if (error.includes('denied') || error.includes('cancel')) return 'Google sign-in was canceled.'
   return 'Google sign-in is unavailable. Use email and password or try again later.'
 }
 
 export function clearLoginCallbackNotice(): void {
   const url = new URL(window.location.href)
-  for (const parameter of ['error', 'error_code', 'error_description', 'passwordUpdated']) {
+  const hashParameters = new URLSearchParams(url.hash.startsWith('#') ? url.hash.slice(1) : url.hash)
+  for (const parameter of [...AUTH_ERROR_PARAMETERS, 'passwordUpdated']) {
     url.searchParams.delete(parameter)
   }
+  for (const parameter of AUTH_ERROR_PARAMETERS) hashParameters.delete(parameter)
+  url.hash = hashParameters.size ? `#${hashParameters.toString()}` : ''
   window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
 }
