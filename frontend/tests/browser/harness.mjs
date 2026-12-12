@@ -42,7 +42,7 @@ function matches(row, key, expression) {
   throw new Error(`Unsupported fixture filter ${key}=${expression}`)
 }
 
-export async function startHarness({ width = 390, height = 844, rpc = {}, database = fixture(), backend, timezone = 'America/New_York', testTime = TEST_TIME } = {}) {
+export async function startHarness({ width = 390, height = 844, rpc = {}, database = fixture(), backend, auth, authenticated = true, timezone = 'America/New_York', testTime = TEST_TIME } = {}) {
   const browser = await chromium.launch({ executablePath: process.env.QA_CHROME_EXECUTABLE || undefined, headless: true, args: ['--no-sandbox', '--disable-background-networking', '--disable-component-update', '--disable-sync', '--no-first-run', '--disable-default-apps'] })
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, timezoneId: timezone, serviceWorkers: 'block' })
   const page = await context.newPage()
@@ -146,10 +146,10 @@ export async function startHarness({ width = 390, height = 844, rpc = {}, databa
   const user = { id: USER, aud: 'authenticated', role: 'authenticated', email: 'qa@example.test', email_confirmed_at: iso('01'), confirmed_at: iso('01'), app_metadata: { provider: 'email', providers: ['email'] }, user_metadata: {}, identities: [], created_at: iso('01'), updated_at: iso('01') }
   const payload = Buffer.from(JSON.stringify({ sub: USER, aud: 'authenticated', role: 'authenticated', email: user.email, exp: 2208988800, iat: 1789776000 })).toString('base64url')
   const session = { access_token: `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.${payload}.qa`, refresh_token: 'qa-refresh-token', expires_in: 315360000, expires_at: 2208988800, token_type: 'bearer', user }
-  await context.addInitScript(({ session }) => {
-    if (!localStorage.getItem('sb-example-auth-token')) localStorage.setItem('sb-example-auth-token', JSON.stringify(session))
+  await context.addInitScript(({ session, authenticated }) => {
+    if (authenticated && !localStorage.getItem('sb-example-auth-token')) localStorage.setItem('sb-example-auth-token', JSON.stringify(session))
     localStorage.setItem('strengthos:routine-reorder-hint:dismissed', '1')
-  }, { session })
+  }, { session, authenticated })
   page.on('pageerror', error => events.errors.push(error.message))
   page.on('console', message => { if (message.type() !== 'debug') events.console.push({ type: message.type(), text: message.text() }) })
   await context.route('**/*', async route => {
@@ -168,6 +168,11 @@ export async function startHarness({ width = 390, height = 844, rpc = {}, databa
       return fulfill({ message: failure.message, code: 'QA503' }, failure.status)
     }
     if (url.origin === 'https://example.supabase.co') {
+      if (url.pathname.startsWith('/auth/v1/') && auth) {
+        const handled = await auth({ entry, route, url, fulfill, session, user })
+        if (handled) return
+      }
+      if (url.pathname === '/auth/v1/settings') return fulfill({ external: { google: false } })
       if (url.pathname === '/auth/v1/user') return fulfill(actor && actor !== user.id ? { ...user, id: actor, email: 'qa-other@example.test' } : user)
       if (url.pathname === '/auth/v1/user/oauth/grants' && request.method() === 'GET') return fulfill([])
       if (url.pathname === '/auth/v1/token') return fulfill(session)

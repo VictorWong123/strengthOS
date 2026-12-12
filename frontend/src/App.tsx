@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js'
 import { ActiveWorkoutPage } from './components/ActiveWorkoutPage'
 import { AnalyticsRoutePage } from './components/AnalyticsRoutePage'
 import { AuthView } from './components/AuthView'
+import { PasswordResetView } from './components/PasswordResetView'
 import { ExerciseDetails } from './components/ExerciseDetails'
 import { ExercisePicker } from './components/ExercisePicker'
 import { ExercisesPage } from './components/ExercisesPage'
@@ -23,12 +24,14 @@ import {
   SecondaryButton,
 } from './components/ui'
 import { assignReturnToAfterAuth, logAuthEvent } from './lib/authRedirect'
+import { authCallbackHasError, clearSensitiveAuthUrl } from './lib/authFlow'
 import { finishPendingAccountCleanup, pendingAccountCleanup } from './lib/accountStorage'
 import { accountIsActive, fenceAccountMutations, persistForActiveAccount, requireActiveAccount, setActiveAccount } from './lib/accountFence'
 import { dateKeyInTimeZone, DEFAULT_TIME_ZONE, normalizeTimeZone, sundayDateKey } from './lib/dateTime'
 import { loadExerciseCatalog } from './lib/exerciseCatalog'
 import { clearUserMutations, getSetMutation, listSetMutations, listWorkoutMutations, markWorkoutMutationsConflict, queueSetMutation, queueWorkoutMutation, rebasePendingWorkoutMutations, removeSetMutation, type SetMutation, type WorkoutMutation } from './lib/offlineOutbox'
 import { estimatedOneRepMax } from './lib/performance'
+import { getRecoveryClient } from './lib/recoveryAuth'
 import { supabase } from './lib/supabase'
 import { formatRoutineTarget, parseRoutineTarget } from './lib/training'
 import { exerciseModeKey, isWorkingSet, loadedVolume, warmupSets } from './lib/trainingMetrics'
@@ -85,6 +88,9 @@ type RoutineDraft = {
 export function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [isAuthLoading, setIsAuthLoading] = useState(true)
+  const [recoverySession, setRecoverySession] = useState<Session | null>(null)
+  const [isRecoveryLoading, setIsRecoveryLoading] = useState(() => window.location.pathname === '/auth/reset')
+  const [recoveryError] = useState(() => authCallbackHasError())
 
   useEffect(() => {
     const userId = pendingAccountCleanup(localStorage)
@@ -121,8 +127,36 @@ export function App() {
     }
   }, [])
 
+  useEffect(() => {
+    if (window.location.pathname !== '/auth/reset') return
+    const client = getRecoveryClient()
+    let mounted = true
+    const { data } = client.auth.onAuthStateChange((event, nextSession) => {
+      if (!mounted) return
+      if (event === 'PASSWORD_RECOVERY' && nextSession) {
+        setRecoverySession(nextSession)
+        clearSensitiveAuthUrl()
+      } else if (event === 'SIGNED_OUT') {
+        setRecoverySession(null)
+      }
+      setIsRecoveryLoading(false)
+    })
+    void client.auth.getSession().finally(() => {
+      if (!mounted) return
+      if (recoveryError) clearSensitiveAuthUrl()
+      setIsRecoveryLoading(false)
+    })
+    return () => {
+      mounted = false
+      data.subscription.unsubscribe()
+    }
+  }, [recoveryError])
+
   if (window.location.pathname === '/oauth/consent') {
     return <OAuthConsentPage session={session} isAuthLoading={isAuthLoading} onNavigate={(pathname) => window.location.assign(pathname)} />
+  }
+  if (window.location.pathname === '/auth/reset') {
+    return <PasswordResetView recoverySession={recoverySession} isAuthLoading={isRecoveryLoading} recoveryError={recoveryError} />
   }
   if (window.location.pathname === '/privacy') {
     return <PrivacyPage onNavigate={(pathname) => window.location.assign(pathname)} />

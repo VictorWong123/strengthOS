@@ -1,4 +1,5 @@
 import { resolveReturnToFromSearch, type ReturnToResolution } from './returnTo'
+import { consumeOAuthReturnTo } from './authFlow'
 
 const LOG_PREFIX = '[strengthOS oauth-login]'
 
@@ -20,7 +21,8 @@ export function logAuthEvent(label: string, payload: Record<string, unknown> = {
 
 export function assignReturnToAfterAuth(source: AuthRedirectSource) {
   const resolution = resolveReturnToFromSearch()
-  const target = new URL(resolution.validatedReturnTo, window.location.href).toString()
+  const savedOAuthReturnTo = consumeOAuthReturnTo()
+  const target = new URL(savedOAuthReturnTo ?? resolution.validatedReturnTo, window.location.href).toString()
   if (shouldLogAuthRedirect(resolution)) {
     logAuthRedirect('window.location.assign target', {
       source,

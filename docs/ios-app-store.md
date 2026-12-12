@@ -1,6 +1,8 @@
 # iPhone release guide
 
-strengthOS uses Capacitor 8.5.0 to package the existing React app. The tracked Xcode project targets iOS 15+, iPhone portrait, bundle ID `io.github.victorwong123.strengthos`, marketing version `1.0`, and build `1`. It packages `frontend/dist`; do not add `server.url`.
+strengthOS uses Capacitor 8.7.1 to package the existing React app. The tracked Xcode project targets iOS 15+, iPhone portrait, bundle ID `io.github.victorwong123.strengthos`, marketing version `1.0`, and build `1`. It packages `frontend/dist`; do not add `server.url`.
+
+Configure Supabase password recovery, Google OAuth, and the native callback exactly as documented in [Authentication setup](auth-setup.md). Google sign-in uses the iOS system authentication session, not an embedded browser.
 
 ## Build
 
@@ -29,6 +31,8 @@ In Xcode, select the Apple Developer team, keep automatic signing enabled, and c
 Run these on the physical iPhone using production endpoints before TestFlight and again with the TestFlight build:
 
 - Create an account, confirm email, sign in, relaunch, sign out, and switch accounts.
+- Request password recovery, open the email in Safari, change the password, and confirm a normal session cannot use the reset route.
+- Use Google account selection, cancel it, retry it, and confirm the callback returns to the app without exposing an authorization code.
 - Create, edit, finish, repeat, and delete workouts and routines.
 - Make workout changes offline, reconnect, and confirm only that account's pending changes sync.
 - Start a rest timer, background and resume the app, confirm the deadline catches up, vibration fires, and Keep screen awake restores while enabled.

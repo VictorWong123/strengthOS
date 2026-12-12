@@ -44,6 +44,8 @@ Never put the Supabase service-role key or ExerciseDB credentials in frontend co
 
 For production deployment, see `DEPLOYMENT.md`.
 
+Email recovery and optional Google provider prerequisites are documented in [Authentication setup](docs/auth-setup.md).
+
 ## Setup
 
 Apply the Supabase migrations in `supabase/migrations`.

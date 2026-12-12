@@ -19,6 +19,7 @@
 		A10000012FEA000100000001 /* StrengthOSViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000022FEA000100000001 /* StrengthOSViewController.swift */; };
 		A10000032FEA000100000001 /* WorkoutDevicePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000042FEA000100000001 /* WorkoutDevicePlugin.swift */; };
 		A10000052FEA000100000001 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A10000062FEA000100000001 /* PrivacyInfo.xcprivacy */; };
+		A10000072FEA000100000001 /* AuthSessionPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000082FEA000100000001 /* AuthSessionPlugin.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -36,6 +37,7 @@
 		A10000022FEA000100000001 /* StrengthOSViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StrengthOSViewController.swift; sourceTree = "<group>"; };
 		A10000042FEA000100000001 /* WorkoutDevicePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutDevicePlugin.swift; sourceTree = "<group>"; };
 		A10000062FEA000100000001 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		A10000082FEA000100000001 /* AuthSessionPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthSessionPlugin.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -73,6 +75,7 @@
 				9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,
 				A10000022FEA000100000001 /* StrengthOSViewController.swift */,
 				A10000042FEA000100000001 /* WorkoutDevicePlugin.swift */,
+				A10000082FEA000100000001 /* AuthSessionPlugin.swift */,
 				A10000062FEA000100000001 /* PrivacyInfo.xcprivacy */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
@@ -172,6 +175,7 @@
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
 				A10000012FEA000100000001 /* StrengthOSViewController.swift in Sources */,
 				A10000032FEA000100000001 /* WorkoutDevicePlugin.swift in Sources */,
+				A10000072FEA000100000001 /* AuthSessionPlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

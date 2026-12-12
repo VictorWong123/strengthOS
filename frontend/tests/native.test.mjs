@@ -5,10 +5,26 @@ import { validateNativeEnvironment } from '../scripts/validate-native-env.mjs'
 
 const packageManifest = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
 const capacitorSwiftPackage = await readFile(new URL('../ios/App/CapApp-SPM/Package.swift', import.meta.url), 'utf8')
+const authSessionPlugin = await readFile(new URL('../ios/App/App/AuthSessionPlugin.swift', import.meta.url), 'utf8')
+const infoPlist = await readFile(new URL('../ios/App/App/Info.plist', import.meta.url), 'utf8')
 const capacitorVersion = packageManifest.dependencies['@capacitor/core']
 assert.equal(packageManifest.dependencies['@capacitor/ios'], capacitorVersion)
 assert.equal(packageManifest.devDependencies['@capacitor/cli'], capacitorVersion)
 assert.match(capacitorSwiftPackage, new RegExp(`capacitor-swift-pm\\.git", exact: "${capacitorVersion.replaceAll('.', '\\.')}"`))
+assert.match(authSessionPlugin, /ASWebAuthenticationSession/)
+assert.match(authSessionPlugin, /url\.scheme == "https"/)
+assert.doesNotMatch(authSessionPlugin, /SFSafariViewController|WKWebView/)
+assert.match(infoPlist, /io\.github\.victorwong123\.strengthos/)
+
+const nativeCallbackSource = await readFile(new URL('../src/lib/nativeOAuthCallback.ts', import.meta.url), 'utf8')
+const nativeCallbackModule = await import(`data:text/javascript;base64,${Buffer.from(ts.transpileModule(nativeCallbackSource, {
+  compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 },
+}).outputText).toString('base64')}`)
+assert.equal(nativeCallbackModule.nativeAuthorizationCode('io.github.victorwong123.strengthos://auth/callback?code=one-time-code'), 'one-time-code')
+assert.throws(() => nativeCallbackModule.nativeAuthorizationCode('https://auth/callback?code=stolen'), /invalid callback/)
+assert.throws(() => nativeCallbackModule.nativeAuthorizationCode('io.github.victorwong123.strengthos://evil/callback?code=stolen'), /invalid callback/)
+assert.throws(() => nativeCallbackModule.nativeAuthorizationCode('io.github.victorwong123.strengthos://auth/other?code=stolen'), /invalid callback/)
+assert.throws(() => nativeCallbackModule.nativeAuthorizationCode('io.github.victorwong123.strengthos://auth/callback?error=access_denied'), /canceled/)
 
 const accountStorageSource = await readFile(new URL('../src/lib/accountStorage.ts', import.meta.url), 'utf8')
 const accountStorageModule = await import(`data:text/javascript;base64,${Buffer.from(ts.transpileModule(accountStorageSource, {
