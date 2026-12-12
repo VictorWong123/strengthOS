@@ -169,6 +169,7 @@ export async function startHarness({ width = 390, height = 844, rpc = {}, databa
     }
     if (url.origin === 'https://example.supabase.co') {
       if (url.pathname === '/auth/v1/user') return fulfill(actor && actor !== user.id ? { ...user, id: actor, email: 'qa-other@example.test' } : user)
+      if (url.pathname === '/auth/v1/user/oauth/grants' && request.method() === 'GET') return fulfill([])
       if (url.pathname === '/auth/v1/token') return fulfill(session)
       if (url.pathname === '/auth/v1/logout') return fulfill(undefined, 204)
       if (url.pathname.startsWith('/rest/v1/rpc/')) {
@@ -179,6 +180,7 @@ export async function startHarness({ width = 390, height = 844, rpc = {}, databa
       }
       if (url.pathname.startsWith('/rest/v1/')) {
         const table = url.pathname.split('/').at(-1)
+        if (table === 'mcp_import_permissions' && request.method() === 'GET') return fulfill([])
         if (!(table in database)) {
           events.unexpected.push(entry)
           return fulfill({ message: `Unhandled QA table: ${table}` }, 501)

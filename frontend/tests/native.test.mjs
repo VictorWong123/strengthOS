@@ -3,6 +3,13 @@ import { readFile } from 'node:fs/promises'
 import ts from 'typescript'
 import { validateNativeEnvironment } from '../scripts/validate-native-env.mjs'
 
+const packageManifest = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
+const capacitorSwiftPackage = await readFile(new URL('../ios/App/CapApp-SPM/Package.swift', import.meta.url), 'utf8')
+const capacitorVersion = packageManifest.dependencies['@capacitor/core']
+assert.equal(packageManifest.dependencies['@capacitor/ios'], capacitorVersion)
+assert.equal(packageManifest.devDependencies['@capacitor/cli'], capacitorVersion)
+assert.match(capacitorSwiftPackage, new RegExp(`capacitor-swift-pm\\.git", exact: "${capacitorVersion.replaceAll('.', '\\.')}"`))
+
 const accountStorageSource = await readFile(new URL('../src/lib/accountStorage.ts', import.meta.url), 'utf8')
 const accountStorageModule = await import(`data:text/javascript;base64,${Buffer.from(ts.transpileModule(accountStorageSource, {
   compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 },

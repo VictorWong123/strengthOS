@@ -1,10 +1,30 @@
 const DEFAULT_RETURN_TO = '/'
+const MAX_PATH_DECODE_PASSES = 3
 
 export type ReturnToResolution = {
-  rawSearch: string
-  rawReturnTo: string | null
-  parsedReturnTo: string | null
+  hasReturnTo: boolean
   validatedReturnTo: string
+}
+
+function hasUnsafePathSyntax(value: string): boolean {
+  let path = value.split(/[?#]/, 1)[0]
+
+  for (let pass = 0; pass < MAX_PATH_DECODE_PASSES; pass += 1) {
+    let decodedPath: string
+    try {
+      decodedPath = decodeURIComponent(path)
+    } catch {
+      return true
+    }
+
+    if (decodedPath.startsWith('//') || decodedPath.split('/').some((segment) => segment === '.' || segment === '..')) {
+      return true
+    }
+    if (decodedPath === path) return false
+    path = decodedPath
+  }
+
+  return path.includes('%')
 }
 
 export function getSafeReturnTo(value: string | null | undefined, baseHref = window.location.href): string {
@@ -12,11 +32,13 @@ export function getSafeReturnTo(value: string | null | undefined, baseHref = win
 
   if (!value.startsWith('/') || value.startsWith('//')) return DEFAULT_RETURN_TO
   if (value.includes('\\')) return DEFAULT_RETURN_TO
+  if (hasUnsafePathSyntax(value)) return DEFAULT_RETURN_TO
 
   try {
     const base = new URL(baseHref)
     const url = new URL(value, base)
     if (url.protocol !== base.protocol || url.host !== base.host) return DEFAULT_RETURN_TO
+    if (url.pathname.startsWith('//')) return DEFAULT_RETURN_TO
     return `${url.pathname}${url.search}${url.hash}`
   } catch {
     return DEFAULT_RETURN_TO
@@ -24,12 +46,10 @@ export function getSafeReturnTo(value: string | null | undefined, baseHref = win
 }
 
 export function resolveReturnToFromSearch(search = window.location.search, baseHref = window.location.href): ReturnToResolution {
-  const rawReturnTo = getRawQueryParam(search, 'returnTo')
-  const parsedReturnTo = new URLSearchParams(search).get('returnTo')
+  const searchParams = new URLSearchParams(search)
+  const parsedReturnTo = searchParams.get('returnTo')
   return {
-    rawSearch: search,
-    rawReturnTo,
-    parsedReturnTo,
+    hasReturnTo: searchParams.has('returnTo'),
     validatedReturnTo: getSafeReturnTo(parsedReturnTo, baseHref),
   }
 }
@@ -40,26 +60,4 @@ export function getSafeReturnToFromSearch(search = window.location.search, baseH
 
 export function currentInternalPath(): string {
   return `${window.location.pathname}${window.location.search}${window.location.hash}`
-}
-
-function getRawQueryParam(search: string, name: string): string | null {
-  const query = search.startsWith('?') ? search.slice(1) : search
-  if (!query) return null
-
-  for (const part of query.split('&')) {
-    const separatorIndex = part.indexOf('=')
-    const rawKey = separatorIndex >= 0 ? part.slice(0, separatorIndex) : part
-    const rawValue = separatorIndex >= 0 ? part.slice(separatorIndex + 1) : ''
-    if (safeDecode(rawKey.replace(/\+/g, ' ')) === name) return rawValue
-  }
-
-  return null
-}
-
-function safeDecode(value: string): string {
-  try {
-    return decodeURIComponent(value)
-  } catch {
-    return value
-  }
 }
