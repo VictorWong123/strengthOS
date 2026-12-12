@@ -40,6 +40,8 @@ const WORKOUT_SET_COLUMNS = 'id, workout_exercise_id, set_order, reps, weight, i
 const ROUTINE_COLUMNS = 'id, user_id, name, notes, created_at, updated_at'
 const ROUTINE_EXERCISE_COLUMNS = 'id, routine_id, exercise_id, exercise_order, target_sets, target_reps, target_rpe, rest_seconds, timer_enabled, superset_group, notes, created_at'
 const REORDER_HINT_KEY = 'strengthos:routine-reorder-hint:dismissed'
+const CHILD_QUERY_ID_BATCH_SIZE = 100
+const CHILD_QUERY_PAGE_SIZE = 1000
 
 type Route =
   | { name: 'home'; pathname: '/' }
@@ -1860,13 +1862,19 @@ async function loadSupabaseChildren(
   order: string,
 ) {
   const data: Record<string, unknown>[] = []
-  for (let offset = 0; offset < ids.length; offset += 100) {
-    const batch = ids.slice(offset, offset + 100)
-    for (let from = 0; ; from += 1000) {
-      const result = await supabase.from(table).select(columns).in(foreignKey, batch).order(order).range(from, from + 999)
+  for (let offset = 0; offset < ids.length; offset += CHILD_QUERY_ID_BATCH_SIZE) {
+    const batch = ids.slice(offset, offset + CHILD_QUERY_ID_BATCH_SIZE)
+    for (let from = 0; ; from += CHILD_QUERY_PAGE_SIZE) {
+      const result = await supabase
+        .from(table)
+        .select(columns)
+        .in(foreignKey, batch)
+        .order(order)
+        .order('id')
+        .range(from, from + CHILD_QUERY_PAGE_SIZE - 1)
       if (result.error) return { data: null, error: result.error }
       data.push(...((result.data ?? []) as unknown as Record<string, unknown>[]))
-      if ((result.data?.length ?? 0) < 1000) break
+      if ((result.data?.length ?? 0) < CHILD_QUERY_PAGE_SIZE) break
     }
   }
   return { data, error: null }

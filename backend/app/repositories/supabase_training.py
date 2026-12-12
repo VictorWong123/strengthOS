@@ -7,6 +7,7 @@ from app.config import Settings
 from app.services.supabase import SupabaseService
 
 DEFAULT_PAGE_SIZE = 1000
+FOREIGN_KEY_BATCH_SIZE = 100
 
 
 def cutoff_filter(days: int) -> str:
@@ -94,7 +95,9 @@ class TrainingRepository:
             **filters,
         )
 
-    async def find_exercise_by_name(self, user_id: str, exercise_name: str) -> dict[str, Any] | None:
+    async def find_exercise_by_name(
+        self, user_id: str, exercise_name: str
+    ) -> dict[str, Any] | None:
         """Find the first visible exercise whose name matches case-insensitively."""
 
         rows = await self.get_visible_exercises(user_id)
@@ -113,11 +116,8 @@ class TrainingRepository:
     ) -> list[dict[str, Any]]:
         """Return child exercise rows for a trusted list of user-owned workouts."""
 
-        return await self._supabase.select_all(
-            "workout_exercises",
-            page_size=DEFAULT_PAGE_SIZE,
-            in_filters={"workout_id": workout_ids},
-            order="exercise_order.asc",
+        return await self._select_children_in_batches(
+            "workout_exercises", "workout_id", workout_ids, "exercise_order.asc,id.asc"
         )
 
     async def get_sets_by_workout_exercises(
@@ -126,12 +126,31 @@ class TrainingRepository:
     ) -> list[dict[str, Any]]:
         """Return set rows for trusted workout exercise ids."""
 
-        return await self._supabase.select_all(
-            "workout_sets",
-            page_size=DEFAULT_PAGE_SIZE,
-            in_filters={"workout_exercise_id": workout_exercise_ids},
-            order="set_order.asc",
+        return await self._select_children_in_batches(
+            "workout_sets", "workout_exercise_id", workout_exercise_ids, "set_order.asc,id.asc"
         )
+
+    async def _select_children_in_batches(
+        self,
+        table: str,
+        foreign_key: str,
+        parent_ids: list[str],
+        order: str,
+    ) -> list[dict[str, Any]]:
+        """Bound PostgREST URLs while preserving stable pagination within each batch."""
+
+        rows: list[dict[str, Any]] = []
+        for offset in range(0, len(parent_ids), FOREIGN_KEY_BATCH_SIZE):
+            batch = parent_ids[offset : offset + FOREIGN_KEY_BATCH_SIZE]
+            rows.extend(
+                await self._supabase.select_all(
+                    table,
+                    page_size=DEFAULT_PAGE_SIZE,
+                    in_filters={foreign_key: batch},
+                    order=order,
+                )
+            )
+        return rows
 
     async def get_routine_exercises_by_routines(
         self,

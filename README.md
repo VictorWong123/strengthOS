@@ -9,7 +9,7 @@ strengthOS is a dark, mobile-first workout tracker. Supabase PostgreSQL is the o
 - Database/Auth: Supabase PostgreSQL and Supabase Auth.
 - Exercise data: ExerciseDB synchronization directly into Supabase.
 
-The frontend talks to Supabase for the existing workout app experience. The backend exposes `/health`, admin ExerciseDB sync endpoints, and `/mcp` tools. MCP tools validate a Supabase bearer token, derive the authenticated user id, call shared backend services, and read user-scoped data from Supabase. No secondary synchronization database is required.
+The frontend talks to Supabase for the existing workout app experience. The backend exposes `/health`, admin ExerciseDB sync endpoints, and `/mcp` tools. MCP tools validate a Supabase bearer token, derive the authenticated user id, and call shared backend services. Analytics tools read user-scoped data. The separately authorized import tool can add completed workouts without updating or deleting history. No secondary synchronization database is required.
 
 ## Environment
 
@@ -97,7 +97,7 @@ Use `EXERCISE_API_PROVIDER=seed` for the bundled local catalog. Use `EXERCISE_AP
 
 ## MCP
 
-strengthOS exposes a remote MCP server for read-only workout analytics.
+strengthOS exposes a remote MCP server for workout analytics and idempotent workout imports.
 
 Production MCP endpoint:
 
@@ -117,7 +117,7 @@ The MCP server uses the remote HTTP transport provided by FastMCP. Every tool ca
 Authorization: Bearer <supabase_access_token>
 ```
 
-The backend validates that token with Supabase Auth, derives the authenticated user id, and never accepts a client-provided `user_id`. Tools are read-only and query Supabase through shared backend services.
+The backend validates that token with Supabase Auth, derives the authenticated user and OAuth client identities, and never accepts a client-provided `user_id`. Analytics tools are read-only. `import_workouts` accepts up to 10 completed generic or native Hevy workouts, then atomically skips provider IDs, matching sessions, and overlaps that could double-count training. Enable imports for each trusted client under Profile > Connected AI apps. Imports are disabled by default.
 
 ### Connect ChatGPT
 

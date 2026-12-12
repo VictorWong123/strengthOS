@@ -59,7 +59,7 @@ export function PrivacyPage({ onNavigate }: PublicPageProps) {
         <ul className="list-disc space-y-2 pl-5 text-sm text-text-secondary">
           <li>Vercel hosts the website. Render runs account, progress-photo, and exercise-media APIs.</li>
           <li>Supabase provides authentication, database, and private photo storage. ExerciseDB supplies exercise catalog media.</li>
-          <li>Optional MCP connections can read your training data only after you approve access.</li>
+          <li>Optional MCP connections can read your training data only after approval. Workout imports are disabled until you enable them for a connected app.</li>
         </ul>
       </SurfaceCard>
       <SurfaceCard className="space-y-3">

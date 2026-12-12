@@ -141,11 +141,11 @@ export function OAuthConsentPage({ session, isAuthLoading, onNavigate }: OAuthCo
               <ConsentShell icon={<Bot className="h-6 w-6" aria-hidden="true" />} title={`Allow ${state.details.client.name || 'this AI client'}?`}>
                 <div className="space-y-3 text-sm text-text-secondary">
                   <p>
-                    An external AI client is requesting read access to your strengthOS workout data so it can answer questions about your training.
+                    An external AI client is requesting access to your strengthOS workout data. Workout imports stay disabled until you enable them in Profile settings.
                   </p>
                   <div className="rounded-card border border-white/10 bg-surface-input p-3">
                     <p className="font-medium text-text-primary">Requested access</p>
-                    <p className="mt-1">Workout history, routines, strength progress, personal records, weekly summaries, and training context.</p>
+                    <p className="mt-1">Read workout history, routines, strength progress, personal records, weekly summaries, and training context. Import completed workouts only when separately enabled.</p>
                   </div>
                   <dl className="space-y-2">
                     <ConsentDetail label="Client" value={state.details.client.name || 'Unknown client'} />

@@ -8,9 +8,19 @@ from app.scripts.import_hevy import emit_sql, parse_hevy_csv
 
 
 FIELDS = [
-    "title", "start_time", "end_time", "description", "exercise_title",
-    "superset_id", "exercise_notes", "set_index", "set_type", "weight_lbs",
-    "reps", "duration_seconds", "rpe",
+    "title",
+    "start_time",
+    "end_time",
+    "description",
+    "exercise_title",
+    "superset_id",
+    "exercise_notes",
+    "set_index",
+    "set_type",
+    "weight_lbs",
+    "reps",
+    "duration_seconds",
+    "rpe",
 ]
 
 
@@ -43,29 +53,44 @@ def row(**overrides: str) -> dict[str, str]:
 
 
 def test_hevy_import_preserves_generic_shape_and_unknown_load(tmp_path: Path) -> None:
-    csv_path = write_csv(tmp_path / "synthetic-hevy.csv", [
-        row(),
-        row(set_index="1", weight_lbs="", reps="10", set_type="failure"),
-        row(exercise_title="Synthetic Row", exercise_notes="Private exercise", weight_lbs="50", reps="12"),
-        row(exercise_title="Synthetic Lift (Weighted)", set_type="dropset", weight_lbs="15", reps="12"),
-        row(
-            title="Timed session",
-            start_time="Jan 02, 2026, 08:00 AM",
-            end_time="Jan 02, 2026, 08:30 AM",
-            description="Duration work",
-            exercise_title="Static Hold",
-            exercise_notes="",
-            weight_lbs="",
-            reps="",
-            duration_seconds="45",
-            rpe="",
-        ),
-    ])
+    csv_path = write_csv(
+        tmp_path / "synthetic-hevy.csv",
+        [
+            row(),
+            row(set_index="1", weight_lbs="", reps="10", set_type="failure"),
+            row(
+                exercise_title="Synthetic Row",
+                exercise_notes="Private exercise",
+                weight_lbs="50",
+                reps="12",
+            ),
+            row(
+                exercise_title="Synthetic Lift (Weighted)",
+                set_type="dropset",
+                weight_lbs="15",
+                reps="12",
+            ),
+            row(
+                title="Timed session",
+                start_time="Jan 02, 2026, 08:00 AM",
+                end_time="Jan 02, 2026, 08:30 AM",
+                description="Duration work",
+                exercise_title="Static Hold",
+                exercise_notes="",
+                weight_lbs="",
+                reps="",
+                duration_seconds="45",
+                rpe="",
+            ),
+        ],
+    )
     workouts = parse_hevy_csv(csv_path)
 
     assert len(workouts) == 2
     assert [block.title for block in workouts[0].blocks] == [
-        "Synthetic Lift (Weighted)", "Synthetic Row", "Synthetic Lift (Weighted)",
+        "Synthetic Lift (Weighted)",
+        "Synthetic Row",
+        "Synthetic Lift (Weighted)",
     ]
     assert workouts[0].blocks[0].rows[1]["weight_lbs"] == ""
 

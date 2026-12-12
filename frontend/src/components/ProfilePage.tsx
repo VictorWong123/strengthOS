@@ -8,6 +8,7 @@ import type { BodyMeasurement, ProgressPhoto, Workout, WorkoutExercise, WorkoutS
 import { isWorkingSet, loadedVolume } from '../lib/trainingMetrics'
 import { clearAccountLocalStorage, finishPendingAccountCleanup, markPendingAccountCleanup } from '../lib/accountStorage'
 import { clearUserMutations } from '../lib/offlineOutbox'
+import { ConnectedAppsCard } from './ConnectedAppsCard'
 
 const PROFILE_COLUMNS = 'id, display_name, first_name, last_name, age, body_weight_lbs, height_inches, training_goal, training_experience, limitations'
 const apiUrl = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '')
@@ -439,6 +440,7 @@ export function ProfilePage({ session, banners, workouts, workoutExercises, sets
           Logout
         </SecondaryButton>
       </SurfaceCard>
+      {session ? <ConnectedAppsCard key={session.user.id} session={session} onStatus={onStatus} /> : null}
       <SurfaceCard className="space-y-3">
         <h2 className="text-xl font-semibold">Help &amp; legal</h2>
         <SecondaryButton className="w-full" onClick={() => window.location.assign('/support')}>Support</SecondaryButton>

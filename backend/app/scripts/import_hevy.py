@@ -19,43 +19,10 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from app.imports.exercise_mappings import MAPPED_EXERCISES, PRIMARY_MUSCLES
+from app.imports.constants import DUPLICATE_TIME_TOLERANCE_SECONDS
+
 TIMEZONE = ZoneInfo("America/New_York")
-MAPPED_EXERCISES = {
-    "Bench Press (Barbell)": ("seed", "seed-barbell-bench-press"),
-    "Preacher Curl (Dumbbell)": ("exercisedb", "0372"),
-    "Pull Up": ("exercisedb", "0652"),
-    "Triceps Rope Pushdown": ("exercisedb", "0200"),
-    "Incline Bench Press (Dumbbell)": ("exercisedb", "0314"),
-    "Pull Up (Weighted)": ("exercisedb", "0841"),
-    "Lat Pulldown (Cable)": ("seed", "seed-lat-pulldown"),
-    "Leg Raise Parallel Bars": ("exercisedb", "0826"),
-    "Triceps Dip (Weighted)": ("exercisedb", "1755"),
-    "Triceps Dip": ("exercisedb", "0814"),
-    "Lunge (Dumbbell)": ("exercisedb", "0336"),
-    "Bench Press (Dumbbell)": ("seed", "seed-dumbbell-bench-press"),
-    "Squat (Smith Machine)": ("exercisedb", "0770"),
-    "Lateral Raise (Dumbbell)": ("exercisedb", "0334"),
-    "Hammer Curl (Dumbbell)": ("exercisedb", "0313"),
-    "Bicep Curl (Dumbbell)": ("exercisedb", "0294"),
-    "Bench Press (Smith Machine)": ("seed", "seed-smith-machine-bench-press"),
-    "Plank": ("strengthos", "plank"),
-    "Face Pull": ("strengthos", "face-pull"),
-    "Dead Hang": ("strengthos", "dead-hang"),
-}
-PRIMARY_MUSCLES = {
-    "Squat (Barbell)": "Quads", "Leg Extension (Machine)": "Quads", "Sit Up (Weighted)": "Abs",
-    "Seated Shoulder Press (Machine)": "Shoulders", "Hip Abduction (Machine)": "Abductors",
-    "Hip Adduction (Machine)": "Adductors", "Lying Leg Curl (Machine)": "Hamstrings",
-    "Cable Crunch": "Abs", "Shoulder Press (Machine Plates)": "Shoulders",
-    "Seated Cable Row - V Grip (Cable)": "Upper Back", "T Bar Row": "Upper Back",
-    "Butterfly (Pec Deck)": "Chest", "Rear Delt Reverse Fly (Machine)": "Shoulders",
-    "Seated Row (Machine)": "Upper Back", "Seated Leg Curl (Machine)": "Hamstrings",
-    "Calf Extension (Machine)": "Calves", "Iso-Lateral Row (Machine)": "Upper Back",
-    "Iso-Lateral Chest Press (Machine)": "Chest", "Toes to Bar": "Abs",
-    "Bulgarian Split Squat (Dumbbell)": "Quads", "Seated Dip Machine": "Triceps",
-    "Bicycle Crunch Raised Legs": "Abs", "Behind the Back Curl (Cable)": "Biceps",
-    "Preacher Curl (Machine)": "Biceps", "Leg Press Horizontal (Machine)": "Quads",
-}
 KNOWN_SET_TYPES = {"normal", "warmup", "failure", "dropset"}
 
 
@@ -87,9 +54,19 @@ def parse_hevy_csv(path: Path) -> list[HevyWorkout]:
     with path.open(newline="", encoding="utf-8-sig") as handle:
         rows = list(csv.DictReader(handle))
     required = {
-        "title", "start_time", "end_time", "description", "exercise_title",
-        "superset_id", "exercise_notes", "set_index", "set_type", "weight_lbs",
-        "reps", "duration_seconds", "rpe",
+        "title",
+        "start_time",
+        "end_time",
+        "description",
+        "exercise_title",
+        "superset_id",
+        "exercise_notes",
+        "set_index",
+        "set_type",
+        "weight_lbs",
+        "reps",
+        "duration_seconds",
+        "rpe",
     }
     if not rows or not required.issubset(rows[0]):
         raise ValueError("CSV does not match the supported Hevy export columns.")
@@ -136,7 +113,9 @@ def parse_hevy_csv(path: Path) -> list[HevyWorkout]:
 
 def block_from_rows(rows: list[dict[str, str]]) -> ExerciseBlock:
     first = rows[0]
-    return ExerciseBlock(first["exercise_title"], first["exercise_notes"], first["superset_id"], tuple(rows))
+    return ExerciseBlock(
+        first["exercise_title"], first["exercise_notes"], first["superset_id"], tuple(rows)
+    )
 
 
 def parse_local_time(value: str) -> datetime:
@@ -183,7 +162,9 @@ def infer_logging_mode(block: ExerciseBlock) -> str:
 def emit_sql(workouts: list[HevyWorkout], user_id: uuid.UUID) -> str:
     """Build an all-or-nothing, conflict-detecting import transaction."""
 
-    private_titles = sorted({block.title for workout in workouts for block in workout.blocks} - MAPPED_EXERCISES.keys())
+    private_titles = sorted(
+        {block.title for workout in workouts for block in workout.blocks} - MAPPED_EXERCISES.keys()
+    )
     lines = [
         "begin;",
         "set local standard_conforming_strings = on;",
@@ -192,18 +173,27 @@ def emit_sql(workouts: list[HevyWorkout], user_id: uuid.UUID) -> str:
     ]
     for title in private_titles:
         exercise_id = stable_id(user_id, f"exercise:{title}")
-        mode = next(infer_logging_mode(block) for workout in workouts for block in workout.blocks if block.title == title)
+        mode = next(
+            infer_logging_mode(block)
+            for workout in workouts
+            for block in workout.blocks
+            if block.title == title
+        )
         external_id = f"hevy-{hashlib.sha256(f'{user_id}:{title}'.encode()).hexdigest()[:24]}"
         lines.append(
             "insert into public.exercises "
-            "(id, external_id, source, user_id, name, normalized_name, primary_muscle, is_custom, is_active, logging_mode) values "
-            f"({sql(exercise_id)}, {sql(external_id)}, 'custom', {sql(user_id)}, {sql(title)}, {sql(title.casefold())}, {sql_or_null(PRIMARY_MUSCLES.get(title))}, true, true, {sql(mode)}) "
+            "(id, external_id, source, user_id, name, normalized_name, primary_muscle, is_custom, is_active, logging_mode) select "
+            f"{sql(exercise_id)}::uuid, {sql(external_id)}, 'custom', {sql(user_id)}::uuid, {sql(title)}, {sql(title.casefold())}, {sql_or_null(PRIMARY_MUSCLES.get(title))}, true, true, {sql(mode)} "
+            "where not exists (select 1 from public.exercises where "
+            f"user_id = {sql(user_id)}::uuid and normalized_name = {sql(title.casefold())}) "
             "on conflict (source, external_id) do nothing;"
         )
 
     for workout in workouts:
         delimiter = safe_dollar_delimiter(workout)
-        external_id = hashlib.sha256(f"{workout.started_at.isoformat()}:{workout.title}".encode()).hexdigest()[:32]
+        external_id = hashlib.sha256(
+            f"{workout.started_at.isoformat()}:{workout.title}".encode()
+        ).hexdigest()[:32]
         workout_id = stable_id(user_id, f"workout:{external_id}")
         lines.append(
             "do $$ begin if exists (select 1 from public.workouts where "
@@ -213,7 +203,13 @@ def emit_sql(workouts: list[HevyWorkout], user_id: uuid.UUID) -> str:
         )
         lines.append(
             f"do {delimiter} begin if not exists (select 1 from public.workouts where "
-            f"user_id = {sql(user_id)} and source = 'hevy' and external_id = {sql(external_id)}) then"
+            f"user_id = {sql(user_id)} and source = 'hevy' and external_id = {sql(external_id)}) "
+            "and not exists (select 1 from public.workouts where "
+            f"user_id = {sql(user_id)} and completed_at is not null "
+            f"and started_at < {sql(workout.ended_at.isoformat())}::timestamptz "
+            f"and {sql(workout.started_at.isoformat())}::timestamptz < completed_at "
+            f"and abs(extract(epoch from (started_at - {sql(workout.started_at.isoformat())}::timestamptz))) <= {DUPLICATE_TIME_TOLERANCE_SECONDS} "
+            f"and abs(extract(epoch from (completed_at - {sql(workout.ended_at.isoformat())}::timestamptz))) <= {DUPLICATE_TIME_TOLERANCE_SECONDS}) then"
         )
         duration = max(0, int((workout.ended_at - workout.started_at).total_seconds()))
         lines.append(
@@ -224,9 +220,15 @@ def emit_sql(workouts: list[HevyWorkout], user_id: uuid.UUID) -> str:
             "on conflict (user_id, source, external_id) where external_id is not null do nothing;"
         )
         for exercise_order, block in enumerate(workout.blocks):
-            workout_exercise_id = stable_id(user_id, f"workout-exercise:{external_id}:{exercise_order}")
+            workout_exercise_id = stable_id(
+                user_id, f"workout-exercise:{external_id}:{exercise_order}"
+            )
             exercise_id = exercise_sql(user_id, block.title)
-            superset = stable_id(user_id, f"superset:{external_id}:{block.superset_id}") if block.superset_id else None
+            superset = (
+                stable_id(user_id, f"superset:{external_id}:{block.superset_id}")
+                if block.superset_id
+                else None
+            )
             mode = infer_logging_mode(block)
             lines.append(
                 "insert into public.workout_exercises "
@@ -253,7 +255,12 @@ def exercise_sql(user_id: uuid.UUID, title: str) -> str:
     if title in MAPPED_EXERCISES:
         source, external_id = MAPPED_EXERCISES[title]
         return f"(select id from public.exercises where source = {sql(source)} and external_id = {sql(external_id)})"
-    return sql(stable_id(user_id, f"exercise:{title}"))
+    stable_exercise_id = stable_id(user_id, f"exercise:{title}")
+    return (
+        "(select id from public.exercises where user_id = "
+        f"{sql(user_id)} and normalized_name = {sql(title.casefold())} "
+        f"order by case when id = {sql(stable_exercise_id)}::uuid then 0 else 1 end limit 1)"
+    )
 
 
 def stable_id(user_id: uuid.UUID, label: str) -> uuid.UUID:
@@ -263,11 +270,14 @@ def stable_id(user_id: uuid.UUID, label: str) -> uuid.UUID:
 def safe_dollar_delimiter(workout: HevyWorkout) -> str:
     """Choose a PL/pgSQL delimiter absent from all source-controlled text."""
 
-    source = json.dumps([
-        workout.title,
-        workout.description,
-        [row for block in workout.blocks for row in block.rows],
-    ], sort_keys=True)
+    source = json.dumps(
+        [
+            workout.title,
+            workout.description,
+            [row for block in workout.blocks for row in block.rows],
+        ],
+        sort_keys=True,
+    )
     suffix = 0
     while True:
         delimiter = f"$hevy_{workout.payload_hash[:16]}_{suffix}$"
@@ -277,7 +287,9 @@ def safe_dollar_delimiter(workout: HevyWorkout) -> str:
 
 
 def set_type(value: str) -> str:
-    return {"warmup": "warmup", "failure": "failure", "dropset": "drop"}.get(value.casefold(), "working")
+    return {"warmup": "warmup", "failure": "failure", "dropset": "drop"}.get(
+        value.casefold(), "working"
+    )
 
 
 def sql(value: object) -> str:
@@ -303,7 +315,9 @@ def main() -> None:
         "exercise_blocks": sum(len(item.blocks) for item in workouts),
         "sets": sum(len(block.rows) for item in workouts for block in item.blocks),
         "mapped_titles": len(MAPPED_EXERCISES),
-        "private_titles": len({block.title for item in workouts for block in item.blocks} - MAPPED_EXERCISES.keys()),
+        "private_titles": len(
+            {block.title for item in workouts for block in item.blocks} - MAPPED_EXERCISES.keys()
+        ),
     }
     if args.emit_sql:
         args.emit_sql.write_text(emit_sql(workouts, args.user_id), encoding="utf-8")

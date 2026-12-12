@@ -44,7 +44,7 @@ Provider code should normalize external ExerciseDB data before storage. Sync beh
 
 Admin endpoints must require `x-admin-key`. Service-role Supabase operations belong on the backend only.
 
-FastMCP tools should remain read-only, authenticated, and user-scoped. Add new MCP behavior through shared backend services where possible so REST, tests, and MCP do not duplicate analytics logic.
+FastMCP tools must remain authenticated and user-scoped. Analytics tools are read-only. `import_workouts` is the only write tool and may insert completed workouts only for an explicitly authorized OAuth client. Add new MCP behavior through shared backend services where possible so REST, tests, and MCP do not duplicate logic.
 
 ## Runtime Surface
 
@@ -57,6 +57,8 @@ Current backend routes:
 - `/mcp`
 
 Current MCP tools:
+
+- `import_workouts`
 
 - `get_recent_workouts`
 - `get_workout`

@@ -1,6 +1,8 @@
 """Supabase bearer-token authentication for FastAPI and FastMCP callers."""
 
 from dataclasses import dataclass
+import base64
+import json
 from typing import Any
 
 import httpx
@@ -17,6 +19,19 @@ class AuthenticatedUser:
 
     id: str
     email: str | None = None
+    client_id: str | None = None
+
+
+def token_client_id(token: str) -> str | None:
+    """Read client_id only after the token has been verified by Supabase Auth."""
+
+    try:
+        encoded = token.split(".")[1]
+        payload = json.loads(base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4)))
+    except (IndexError, ValueError, TypeError, json.JSONDecodeError):
+        return None
+    client_id = payload.get("client_id")
+    return str(client_id) if client_id else None
 
 
 def extract_bearer_token(authorization: str | None) -> str:
@@ -75,7 +90,11 @@ async def verify_supabase_token(token: str, settings: Settings | None = None) ->
             detail="Bearer token did not resolve to a user.",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    return AuthenticatedUser(id=user_id, email=payload.get("email"))
+    return AuthenticatedUser(
+        id=user_id,
+        email=payload.get("email"),
+        client_id=token_client_id(token),
+    )
 
 
 async def get_authenticated_user(
