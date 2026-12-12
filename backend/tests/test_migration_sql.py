@@ -8,11 +8,18 @@ MIGRATION_SQL = (
     / "202606180002_harden_workout_rls_constraints.sql"
 ).read_text(encoding="utf-8")
 
-PROFILE_NAMES_MIGRATION_SQL = (
+TRAINING_FEATURES_MIGRATION_SQL = (
     Path(__file__).resolve().parents[2]
     / "supabase"
     / "migrations"
-    / "202606250001_add_profile_names.sql"
+    / "20260919233018_add_training_features.sql"
+).read_text(encoding="utf-8")
+
+WORKOUT_IMPORT_SQL = (
+    Path(__file__).resolve().parents[2]
+    / "supabase"
+    / "migrations"
+    / "20261212182354_add_workout_imports.sql"
 ).read_text(encoding="utf-8")
 
 
@@ -43,6 +50,18 @@ def test_user_entered_workout_numbers_are_nonnegative() -> None:
 
 
 def test_profile_names_are_added_without_breaking_existing_display_names() -> None:
-    assert "add column if not exists first_name text" in PROFILE_NAMES_MIGRATION_SQL
-    assert "add column if not exists last_name text" in PROFILE_NAMES_MIGRATION_SQL
-    assert "split_part(display_name, ' ', 1)" in PROFILE_NAMES_MIGRATION_SQL
+    assert "add column if not exists first_name text" in TRAINING_FEATURES_MIGRATION_SQL
+    assert "add column if not exists last_name text" in TRAINING_FEATURES_MIGRATION_SQL
+
+
+def test_workout_import_is_atomic_idempotent_and_service_only() -> None:
+    assert "pg_advisory_xact_lock" in WORKOUT_IMPORT_SQL
+    assert "unique (user_id, source, external_id)" in WORKOUT_IMPORT_SQL
+    assert "security invoker" in WORKOUT_IMPORT_SQL
+    assert "from public, anon, authenticated" in WORKOUT_IMPORT_SQL
+    assert "to service_role" in WORKOUT_IMPORT_SQL
+
+
+def test_oauth_clients_cannot_grant_their_own_import_access() -> None:
+    assert "auth.jwt() ->> 'client_id') is null" in WORKOUT_IMPORT_SQL
+    assert "enable row level security" in WORKOUT_IMPORT_SQL

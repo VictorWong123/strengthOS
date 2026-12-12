@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js'
 import { House, LogOut, Trash2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { Field, IconButton, Input, MobileHeader, Pill, PrimaryButton, SecondaryButton, Select, SurfaceCard, Textarea } from './ui'
+import { ConnectedAppsCard } from './ConnectedAppsCard'
 
 const PROFILE_COLUMNS = 'id, display_name, first_name, last_name, age, body_weight_lbs, height_inches, training_goal, training_experience, limitations'
 const apiUrl = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '')
@@ -256,6 +257,7 @@ export function ProfilePage({ session, banners, onNavigate, onStatus }: ProfileP
           Logout
         </SecondaryButton>
       </SurfaceCard>
+      {session ? <ConnectedAppsCard key={session.user.id} session={session} onStatus={onStatus} /> : null}
       <SurfaceCard className="space-y-4 border-red-500/30">
         <div className="flex items-start gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-500/10 text-red-300">

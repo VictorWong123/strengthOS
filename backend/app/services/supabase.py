@@ -95,6 +95,13 @@ class SupabaseService:
         response.raise_for_status()
         return response.json()
 
+    async def rpc(self, function: str, payload: dict[str, Any]) -> Any:
+        """Call a backend-only PostgREST function."""
+
+        response = await self._client.post(f"{self.rest_url}/rpc/{function}", json=payload)
+        response.raise_for_status()
+        return response.json()
+
     async def select(
         self,
         table: str,
@@ -132,7 +139,9 @@ class SupabaseService:
         headers: dict[str, str] = {}
         if range_start is not None and range_end is not None:
             headers = {"Range-Unit": "items", "Range": f"{range_start}-{range_end}"}
-        response = await self._client.get(f"{self.rest_url}/{table}", headers=headers, params=params)
+        response = await self._client.get(
+            f"{self.rest_url}/{table}", headers=headers, params=params
+        )
         response.raise_for_status()
         return response.json()
 

@@ -34,6 +34,8 @@ const WORKOUT_SET_COLUMNS = 'id, workout_exercise_id, set_order, reps, weight, i
 const ROUTINE_COLUMNS = 'id, user_id, name, notes, created_at, updated_at'
 const ROUTINE_EXERCISE_COLUMNS = 'id, routine_id, exercise_id, exercise_order, target_sets, target_reps, notes, created_at'
 const REORDER_HINT_KEY = 'strengthos:routine-reorder-hint:dismissed'
+const CHILD_QUERY_ID_BATCH_SIZE = 100
+const CHILD_QUERY_PAGE_SIZE = 1000
 
 type Route =
   | { name: 'home'; pathname: '/' }
@@ -358,11 +360,9 @@ export function App() {
       return true
     }
 
-    const { data: exerciseRows, error: workoutExerciseError } = await supabase
-      .from('workout_exercises')
-      .select(WORKOUT_EXERCISE_COLUMNS)
-      .in('workout_id', workoutIds)
-      .order('exercise_order')
+    const { data: exerciseRows, error: workoutExerciseError } = await loadSupabaseChildren(
+      'workout_exercises', WORKOUT_EXERCISE_COLUMNS, 'workout_id', workoutIds, 'exercise_order',
+    )
 
     if (workoutExerciseError) {
       setLoadError(workoutExerciseError.message)
@@ -378,11 +378,9 @@ export function App() {
       return true
     }
 
-    const { data: setRows, error: setError } = await supabase
-      .from('workout_sets')
-      .select(WORKOUT_SET_COLUMNS)
-      .in('workout_exercise_id', workoutExerciseIds)
-      .order('set_order')
+    const { data: setRows, error: setError } = await loadSupabaseChildren(
+      'workout_sets', WORKOUT_SET_COLUMNS, 'workout_exercise_id', workoutExerciseIds, 'set_order',
+    )
 
     if (setError) {
       setLoadError(setError.message)
@@ -436,11 +434,9 @@ export function App() {
       return
     }
 
-    const { data: setRows, error: setError } = await supabase
-      .from('workout_sets')
-      .select(WORKOUT_SET_COLUMNS)
-      .in('workout_exercise_id', workoutExerciseIds)
-      .order('completed_at', { ascending: false })
+    const { data: setRows, error: setError } = await loadSupabaseChildren(
+      'workout_sets', WORKOUT_SET_COLUMNS, 'workout_exercise_id', workoutExerciseIds, 'set_order',
+    )
 
     if (requestId !== exerciseHistoryRequestRef.current) return
 
@@ -1245,6 +1241,32 @@ function groupBy<T>(items: T[], getKey: (item: T) => string, sort?: (left: T, ri
     map.set(key, sort ? group.sort(sort) : group)
   }
   return map
+}
+
+async function loadSupabaseChildren(
+  table: 'workout_exercises' | 'workout_sets',
+  columns: string,
+  foreignKey: 'workout_id' | 'workout_exercise_id',
+  ids: string[],
+  order: string,
+) {
+  const data: Record<string, unknown>[] = []
+  for (let offset = 0; offset < ids.length; offset += CHILD_QUERY_ID_BATCH_SIZE) {
+    const batch = ids.slice(offset, offset + CHILD_QUERY_ID_BATCH_SIZE)
+    for (let from = 0; ; from += CHILD_QUERY_PAGE_SIZE) {
+      const result = await supabase
+        .from(table)
+        .select(columns)
+        .in(foreignKey, batch)
+        .order(order)
+        .order('id')
+        .range(from, from + CHILD_QUERY_PAGE_SIZE - 1)
+      if (result.error) return { data: null, error: result.error }
+      data.push(...((result.data ?? []) as unknown as Record<string, unknown>[]))
+      if ((result.data?.length ?? 0) < CHILD_QUERY_PAGE_SIZE) break
+    }
+  }
+  return { data, error: null }
 }
 
 function workoutDateMs(workout: Workout) {
