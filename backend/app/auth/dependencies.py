@@ -1,9 +1,11 @@
 """Supabase bearer-token authentication for FastAPI and FastMCP callers."""
 
 import base64
+import binascii
 from dataclasses import dataclass
 import json
 from typing import Any
+from uuid import UUID
 
 import httpx
 from fastapi import Header, HTTPException, status
@@ -22,16 +24,36 @@ class AuthenticatedUser:
     client_id: str | None = None
 
 
+class InvalidTokenClaims(ValueError):
+    """Raised when a verified token cannot be safely classified."""
+
+
 def token_client_id(token: str) -> str | None:
     """Read client_id only after the token has been verified by Supabase Auth."""
 
     try:
         encoded = token.split(".")[1]
         payload = json.loads(base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4)))
-    except (IndexError, ValueError, TypeError, json.JSONDecodeError):
+    except (
+        IndexError,
+        ValueError,
+        TypeError,
+        UnicodeDecodeError,
+        binascii.Error,
+        json.JSONDecodeError,
+    ) as exc:
+        raise InvalidTokenClaims("Access token claims are malformed.") from exc
+    if not isinstance(payload, dict):
+        raise InvalidTokenClaims("Access token claims must be an object.")
+    if "client_id" not in payload:
         return None
-    client_id = payload.get("client_id")
-    return str(client_id) if client_id else None
+    client_id = payload["client_id"]
+    if not isinstance(client_id, str) or not client_id.strip():
+        raise InvalidTokenClaims("OAuth client claim is malformed.")
+    try:
+        return str(UUID(client_id))
+    except ValueError as exc:
+        raise InvalidTokenClaims("OAuth client claim is malformed.") from exc
 
 
 def extract_bearer_token(authorization: str | None) -> str:
@@ -90,10 +112,18 @@ async def verify_supabase_token(token: str, settings: Settings | None = None) ->
             detail="Bearer token did not resolve to a user.",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    try:
+        client_id = token_client_id(token)
+    except InvalidTokenClaims as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Bearer token contains invalid claims.",
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from exc
     return AuthenticatedUser(
         id=user_id,
         email=payload.get("email"),
-        client_id=token_client_id(token),
+        client_id=client_id,
     )
 
 

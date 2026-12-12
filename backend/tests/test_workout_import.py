@@ -4,7 +4,7 @@ from decimal import Decimal
 
 import pytest
 
-from app.auth.dependencies import AuthenticatedUser, token_client_id
+from app.auth.dependencies import AuthenticatedUser, InvalidTokenClaims, token_client_id
 from app.config import Settings
 from app.imports.constants import ImportStatus, MAX_IMPORT_REQUEST_BYTES
 from app.imports.normalization import normalize_workout
@@ -95,14 +95,18 @@ def test_nested_user_id_is_rejected() -> None:
 
 
 def test_verified_token_client_id_parser() -> None:
+    client_id = "10000000-0000-4000-8000-000000000001"
     claims = (
-        base64.urlsafe_b64encode(json.dumps({"client_id": "client-1"}).encode())
-        .decode()
-        .rstrip("=")
+        base64.urlsafe_b64encode(json.dumps({"client_id": client_id}).encode()).decode().rstrip("=")
+    )
+    direct_claims = (
+        base64.urlsafe_b64encode(json.dumps({"sub": "user-1"}).encode()).decode().rstrip("=")
     )
 
-    assert token_client_id(f"header.{claims}.signature") == "client-1"
-    assert token_client_id("invalid") is None
+    assert token_client_id(f"header.{claims}.signature") == client_id
+    assert token_client_id(f"header.{direct_claims}.signature") is None
+    with pytest.raises(InvalidTokenClaims):
+        token_client_id("invalid")
 
 
 class FakeImportRepository:

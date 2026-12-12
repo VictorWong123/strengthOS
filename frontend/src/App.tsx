@@ -8,6 +8,7 @@ import { ExercisePicker } from './components/ExercisePicker'
 import { ExercisesPage } from './components/ExercisesPage'
 import { HomePage } from './components/HomePage'
 import { OAuthConsentPage } from './components/OAuthConsentPage'
+import { PasswordResetView } from './components/PasswordResetView'
 import { ProfilePage } from './components/ProfilePage'
 import { RoutineEditorPage } from './components/RoutineEditorPage'
 import { RoutineActionList } from './components/RoutineUI'
@@ -21,7 +22,10 @@ import {
   SecondaryButton,
 } from './components/ui'
 import { assignReturnToAfterAuth, logAuthEvent } from './lib/authRedirect'
+import { authCallbackHasError, clearSensitiveAuthUrl, loginCallbackNotice, clearLoginCallbackNotice, loginHasAuthCallback } from './lib/authFlow'
+import { cancelPendingGoogleSignIn } from './lib/googleAuth'
 import { estimatedOneRepMax } from './lib/performance'
+import { getRecoveryClient } from './lib/recoveryAuth'
 import { supabase } from './lib/supabase'
 import { formatRoutineTarget, parseRoutineTarget } from './lib/training'
 import type { Exercise, Routine, RoutineExercise, Workout, WorkoutExercise, WorkoutSet } from './lib/types'
@@ -78,6 +82,81 @@ type RoutineDraft = {
 export function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [isAuthLoading, setIsAuthLoading] = useState(true)
+  const [recoverySession, setRecoverySession] = useState<Session | null>(null)
+  const [isRecoveryLoading, setIsRecoveryLoading] = useState(() => window.location.pathname === '/auth/reset')
+  const [recoveryError] = useState(() => authCallbackHasError())
+
+  useEffect(() => {
+    document.documentElement.classList.add('dark')
+    return () => document.documentElement.classList.remove('dark')
+  }, [])
+
+  useEffect(() => {
+    let mounted = true
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!mounted) return
+        setSession(data.session)
+        setIsAuthLoading(false)
+      })
+      .catch(() => {
+        if (!mounted) return
+        setSession(null)
+        setIsAuthLoading(false)
+      })
+    const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession)
+      setIsAuthLoading(false)
+    })
+    return () => {
+      mounted = false
+      data.subscription.unsubscribe()
+    }
+  }, [])
+
+  useEffect(() => {
+    if (window.location.pathname !== '/auth/reset') return
+    const client = getRecoveryClient()
+    let mounted = true
+    let acceptedRecovery = false
+    const { data } = client.auth.onAuthStateChange((event, nextSession) => {
+      if (!mounted) return
+      if (event === 'PASSWORD_RECOVERY' && nextSession) {
+        acceptedRecovery = true
+        setRecoverySession(nextSession)
+        clearSensitiveAuthUrl()
+      } else if (event === 'SIGNED_OUT') {
+        setRecoverySession(null)
+      }
+      setIsRecoveryLoading(false)
+    })
+    void client.auth.getSession().finally(() => {
+      if (!mounted) return
+      if (!acceptedRecovery) clearSensitiveAuthUrl()
+      setIsRecoveryLoading(false)
+    })
+    return () => {
+      mounted = false
+      data.subscription.unsubscribe()
+    }
+  }, [])
+
+  const pathname = window.location.pathname
+  if (pathname === '/oauth/consent') {
+    return <OAuthConsentPage session={session} isAuthLoading={isAuthLoading} onNavigate={(path) => window.location.assign(path)} />
+  }
+  if (pathname === '/auth/reset') {
+    return <PasswordResetView recoverySession={recoverySession} isAuthLoading={isRecoveryLoading} recoveryError={recoveryError} />
+  }
+  if (pathname === '/login' && loginHasAuthCallback()) return <AuthView />
+  if (!session && !isAuthLoading) return <AuthView />
+  if (!session) return null
+  if (pathname === '/login') return <LoginSessionRedirect />
+  return <SessionApp key={session.user.id} session={session} />
+}
+
+function SessionApp({ session }: { session: Session }) {
   const [pathname, setPathname] = useState(() => window.location.pathname)
   const [isInitialLoading, setIsInitialLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -221,35 +300,6 @@ export function App() {
   }, [exerciseById, sets, weeklyCompletedWorkouts, workoutExercises])
 
   useEffect(() => {
-    document.documentElement.classList.add('dark')
-    return () => document.documentElement.classList.remove('dark')
-  }, [])
-
-  useEffect(() => {
-    let mounted = true
-    supabase.auth
-      .getSession()
-      .then(({ data }) => {
-        if (!mounted) return
-        setSession(data.session)
-        setIsAuthLoading(false)
-      })
-      .catch(() => {
-        if (!mounted) return
-        setSession(null)
-        setIsAuthLoading(false)
-      })
-    const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      setSession(nextSession)
-      setIsAuthLoading(false)
-    })
-    return () => {
-      mounted = false
-      data.subscription.unsubscribe()
-    }
-  }, [])
-
-  useEffect(() => {
     const onPopState = () => setPathname(window.location.pathname)
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
@@ -267,10 +317,9 @@ export function App() {
   }, [])
 
   useEffect(() => {
-    if (!session) return
     setRoutineOrder(loadRoutineOrder(session.user.id))
     void loadData(true)
-  }, [session])
+  }, [session.user.id])
 
   useEffect(() => {
     if (!selectedExercise) {
@@ -311,7 +360,6 @@ export function App() {
   }, [exerciseById, pendingRoutineExercises, route, routineById, routineDraft?.sourceKey, routineExercisesByRoutineId])
 
   async function loadData(showLoading: boolean) {
-    if (!session) return
     if (showLoading) setIsInitialLoading(true)
     setLoadError(null)
 
@@ -955,15 +1003,6 @@ export function App() {
 
   const routineActionTarget = selectedRoutineId ? orderedRoutines.find((routine) => routine.id === selectedRoutineId) ?? null : null
 
-  if (route.name === 'oauth-consent') return <OAuthConsentPage session={session} isAuthLoading={isAuthLoading} onNavigate={navigate} />
-  if (session && route.name === 'login') {
-    return <LoginSessionRedirect />
-  }
-  if (!session && !isAuthLoading) {
-    return <AuthView />
-  }
-  if (!session) return null
-
   return (
     <AppShell currentPath={route.pathname} onNavigate={navigateFromShell}>
       {renderPage()}
@@ -1209,6 +1248,10 @@ function LoginSessionRedirect() {
   useEffect(() => {
     if (hasRedirected.current) return
     hasRedirected.current = true
+    if (loginCallbackNotice()) {
+      cancelPendingGoogleSignIn()
+      clearLoginCallbackNotice()
+    }
     logAuthEvent('App login session guard redirect')
     assignReturnToAfterAuth('App.loginSessionGuard')
   }, [])

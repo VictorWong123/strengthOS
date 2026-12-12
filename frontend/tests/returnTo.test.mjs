@@ -25,9 +25,7 @@ assert.equal(
 )
 
 assert.deepEqual(resolveReturnToFromSearch('?returnTo=%2Foauth%2Fconsent%3Fauthorization_id%3Dauth-123', origin), {
-  rawSearch: '?returnTo=%2Foauth%2Fconsent%3Fauthorization_id%3Dauth-123',
-  rawReturnTo: '%2Foauth%2Fconsent%3Fauthorization_id%3Dauth-123',
-  parsedReturnTo: '/oauth/consent?authorization_id=auth-123',
+  hasReturnTo: true,
   validatedReturnTo: '/oauth/consent?authorization_id=auth-123',
 })
 
@@ -35,5 +33,8 @@ assert.equal(getSafeReturnToFromSearch('', origin), '/')
 assert.equal(getSafeReturnTo('//evil.example/path', origin), '/')
 assert.equal(getSafeReturnTo('https://evil.example/path', origin), '/')
 assert.equal(getSafeReturnTo('/\\evil', origin), '/')
+assert.equal(getSafeReturnTo('/safe/../profile', origin), '/')
+assert.equal(getSafeReturnTo('/safe/%2e%2e/profile', origin), '/')
+assert.equal(getSafeReturnTo('/safe/%252e%252e/profile', origin), '/')
 
 console.log('returnTo tests passed')

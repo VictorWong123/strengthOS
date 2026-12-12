@@ -1,5 +1,8 @@
+import base64
+import json
 import shutil
 from pathlib import Path
+from typing import Self
 
 import pytest
 from fastapi import HTTPException
@@ -46,7 +49,9 @@ async def test_admin_key_uses_constant_time_compare(monkeypatch: pytest.MonkeyPa
         calls.append((provided, expected))
         return provided == expected
 
-    monkeypatch.setattr(admin, "get_settings", lambda: make_settings(admin_api_key=SecretStr("secret")))
+    monkeypatch.setattr(
+        admin, "get_settings", lambda: make_settings(admin_api_key=SecretStr("secret"))
+    )
     monkeypatch.setattr(admin.secrets, "compare_digest", fake_compare_digest)
 
     await admin.require_admin_key("secret")
@@ -56,7 +61,9 @@ async def test_admin_key_uses_constant_time_compare(monkeypatch: pytest.MonkeyPa
 
 @pytest.mark.asyncio
 async def test_admin_key_rejects_missing_key(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(admin, "get_settings", lambda: make_settings(admin_api_key=SecretStr("secret")))
+    monkeypatch.setattr(
+        admin, "get_settings", lambda: make_settings(admin_api_key=SecretStr("secret"))
+    )
 
     with pytest.raises(HTTPException) as exc_info:
         await admin.require_admin_key(None)
@@ -175,8 +182,14 @@ async def test_exercisedb_provider_falls_back_to_body_part_endpoints(
 
     assert [exercise.name for exercise in exercises] == ["pull up", "chin up"]
     assert FakeAsyncClient.requests[0]["url"] == "https://exercisedb.p.rapidapi.com/exercises"
-    assert FakeAsyncClient.requests[1]["url"] == "https://exercisedb.p.rapidapi.com/exercises/bodyPartList"
-    assert FakeAsyncClient.requests[2]["url"] == "https://exercisedb.p.rapidapi.com/exercises/bodyPart/back"
+    assert (
+        FakeAsyncClient.requests[1]["url"]
+        == "https://exercisedb.p.rapidapi.com/exercises/bodyPartList"
+    )
+    assert (
+        FakeAsyncClient.requests[2]["url"]
+        == "https://exercisedb.p.rapidapi.com/exercises/bodyPart/back"
+    )
 
 
 @pytest.mark.asyncio
@@ -227,7 +240,9 @@ async def test_exercise_image_proxy_serves_cached_image_without_provider(
 
 
 @pytest.mark.asyncio
-async def test_exercise_image_proxy_caps_daily_provider_cache_misses(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_exercise_image_proxy_caps_daily_provider_cache_misses(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     settings = make_settings(
         exercise_api_key=SecretStr("rapidapi-key"),
         exercise_api_host="exercisedb.p.rapidapi.com",
@@ -251,7 +266,9 @@ async def test_exercise_image_proxy_caps_daily_provider_cache_misses(monkeypatch
 
 
 @pytest.mark.asyncio
-async def test_exercise_image_proxy_surfaces_provider_rate_limit(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_exercise_image_proxy_surfaces_provider_rate_limit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     settings = make_settings(
         exercise_api_key=SecretStr("rapidapi-key"),
         exercise_api_host="exercisedb.p.rapidapi.com",
@@ -419,11 +436,16 @@ async def test_supabase_select_all_validates_page_size(monkeypatch: pytest.Monke
 
 
 def test_supabase_in_filter_quotes_special_values() -> None:
-    assert SupabaseService.in_filter(["plain", "needs,quotes", "has(paren)"]) == 'in.(plain,"needs,quotes","has(paren)")'
+    assert (
+        SupabaseService.in_filter(["plain", "needs,quotes", "has(paren)"])
+        == 'in.(plain,"needs,quotes","has(paren)")'
+    )
 
 
 @pytest.mark.asyncio
-async def test_supabase_delete_auth_user_calls_admin_endpoint(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_supabase_delete_auth_user_calls_admin_endpoint(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     FakeAsyncClient.requests = []
     monkeypatch.setattr(supabase_module.httpx, "AsyncClient", FakeAsyncClient)
     service = SupabaseService(make_settings())
@@ -433,12 +455,45 @@ async def test_supabase_delete_auth_user_calls_admin_endpoint(monkeypatch: pytes
     finally:
         await service.aclose()
 
-    assert FakeAsyncClient.requests[0]["url"] == "https://example.supabase.co/auth/v1/admin/users/user-1"
+    assert (
+        FakeAsyncClient.requests[0]["url"]
+        == "https://example.supabase.co/auth/v1/admin/users/user-1"
+    )
 
 
 def test_delete_account_uses_authenticated_user_id(monkeypatch: pytest.MonkeyPatch) -> None:
     calls: list[str] = []
     monkeypatch.setattr(account, "get_settings", lambda: make_settings())
+
+    class FakeAccountSupabaseService:
+        def __init__(self, _settings: Settings) -> None:
+            return None
+
+        async def __aenter__(self) -> Self:
+            return self
+
+        async def __aexit__(self, *_exc_info: object) -> None:
+            return None
+
+        async def delete_auth_user(self, user_id: str) -> None:
+            calls.append(user_id)
+
+    monkeypatch.setattr(account, "SupabaseService", FakeAccountSupabaseService)
+    app = app_main.create_app()
+    app.dependency_overrides[account.get_authenticated_user] = lambda: (
+        auth_dependencies.AuthenticatedUser(id="user-1")
+    )
+
+    with TestClient(app) as client:
+        response = client.delete("/account")
+
+    assert response.status_code == 200
+    assert response.json() == {"deleted": True}
+    assert calls == ["user-1"]
+
+
+def test_delete_account_rejects_delegated_oauth_session(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[str] = []
 
     class FakeAccountSupabaseService:
         def __init__(self, _settings: Settings) -> None:
@@ -455,14 +510,32 @@ def test_delete_account_uses_authenticated_user_id(monkeypatch: pytest.MonkeyPat
 
     monkeypatch.setattr(account, "SupabaseService", FakeAccountSupabaseService)
     app = app_main.create_app()
-    app.dependency_overrides[account.get_authenticated_user] = lambda: auth_dependencies.AuthenticatedUser(id="user-1")
+    app.dependency_overrides[account.get_authenticated_user] = lambda: (
+        auth_dependencies.AuthenticatedUser(
+            id="user-1",
+            client_id="10000000-0000-4000-8000-000000000001",
+        )
+    )
 
     with TestClient(app) as client:
         response = client.delete("/account")
 
+    assert response.status_code == 403
+    assert calls == []
+
+
+def test_delete_account_openapi_documents_first_party_requirement() -> None:
+    app = app_main.create_app()
+
+    with TestClient(app) as client:
+        response = client.get("/openapi.json")
+
     assert response.status_code == 200
-    assert response.json() == {"deleted": True}
-    assert calls == ["user-1"]
+    operation = response.json()["paths"]["/account"]["delete"]
+    assert "first-party session only" in operation["description"]
+    assert operation["responses"]["403"]["description"] == (
+        "Delegated OAuth sessions cannot delete accounts. A first-party session is required."
+    )
 
 
 def test_extract_bearer_token_rejects_missing_or_empty_tokens() -> None:
@@ -481,7 +554,9 @@ def test_extract_bearer_token_returns_token() -> None:
 
 
 def test_settings_preserves_legacy_frontend_origin() -> None:
-    settings = make_settings(frontend_url="https://new.example", frontend_origin="https://old.example")
+    settings = make_settings(
+        frontend_url="https://new.example", frontend_origin="https://old.example"
+    )
 
     assert settings.allowed_frontend_origins == [
         "http://localhost:5173",
@@ -579,18 +654,44 @@ def test_authenticated_mcp_request_checks_supabase_user_token(
 
 
 @pytest.mark.asyncio
-async def test_verify_supabase_token_calls_auth_user_endpoint(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_verify_supabase_token_calls_auth_user_endpoint(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     FakeAsyncClient.requests = []
     FakeAsyncClient.auth_payload = {"id": "user-1", "email": "user@example.com"}
     FakeAsyncClient.auth_status_code = 200
     monkeypatch.setattr(auth_dependencies.httpx, "AsyncClient", FakeAsyncClient)
 
-    user = await verify_supabase_token("access-token", make_settings())
+    encoded_claims = (
+        base64.urlsafe_b64encode(json.dumps({"sub": "user-1"}).encode()).decode().rstrip("=")
+    )
+    access_token = f"header.{encoded_claims}.signature"
+    user = await verify_supabase_token(access_token, make_settings())
 
     assert user.id == "user-1"
     assert FakeAsyncClient.requests[0]["url"] == "https://example.supabase.co/auth/v1/user"
     assert FakeAsyncClient.requests[0]["headers"]["apikey"] == "anon-key"
-    assert FakeAsyncClient.requests[0]["headers"]["authorization"] == "Bearer access-token"
+    assert FakeAsyncClient.requests[0]["headers"]["authorization"] == f"Bearer {access_token}"
+
+
+@pytest.mark.asyncio
+async def test_verify_supabase_token_rejects_malformed_client_claim(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    FakeAsyncClient.requests = []
+    FakeAsyncClient.auth_payload = {"id": "user-1", "email": "user@example.com"}
+    FakeAsyncClient.auth_status_code = 200
+    monkeypatch.setattr(auth_dependencies.httpx, "AsyncClient", FakeAsyncClient)
+    encoded_claims = (
+        base64.urlsafe_b64encode(json.dumps({"client_id": {"forged": True}}).encode())
+        .decode()
+        .rstrip("=")
+    )
+
+    with pytest.raises(HTTPException) as exc_info:
+        await verify_supabase_token(f"header.{encoded_claims}.signature", make_settings())
+
+    assert exc_info.value.status_code == 401
 
 
 @pytest.mark.asyncio
@@ -607,7 +708,9 @@ async def test_verify_supabase_token_rejects_invalid_token(monkeypatch: pytest.M
 
 
 @pytest.mark.asyncio
-async def test_verify_supabase_token_rejects_missing_user_id(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_verify_supabase_token_rejects_missing_user_id(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     FakeAsyncClient.requests = []
     FakeAsyncClient.auth_payload = {"email": "user@example.com"}
     FakeAsyncClient.auth_status_code = 200
@@ -648,12 +751,16 @@ class FakeSupabaseService:
         select: str = "*",
         **kwargs: object,
     ) -> list[dict[str, object]]:
-        self.calls.append({"method": "select_all", "table": table, "select": select, "kwargs": kwargs})
+        self.calls.append(
+            {"method": "select_all", "table": table, "select": select, "kwargs": kwargs}
+        )
         return []
 
 
 @pytest.mark.asyncio
-async def test_training_repository_scopes_workout_reads_to_user(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_training_repository_scopes_workout_reads_to_user(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     FakeSupabaseService.instances = []
     monkeypatch.setattr(training_repository_module, "SupabaseService", FakeSupabaseService)
 
@@ -667,7 +774,9 @@ async def test_training_repository_scopes_workout_reads_to_user(monkeypatch: pyt
 
 
 @pytest.mark.asyncio
-async def test_training_repository_scopes_profile_reads_to_user(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_training_repository_scopes_profile_reads_to_user(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     FakeSupabaseService.instances = []
     monkeypatch.setattr(training_repository_module, "SupabaseService", FakeSupabaseService)
 
@@ -757,7 +866,9 @@ class FakeTrainingRepository:
             {"id": "workout-2", "started_at": "2026-06-08T12:00:00+00:00"},
         ]
 
-    async def get_workout_exercises_by_workouts(self, workout_ids: list[str]) -> list[dict[str, object]]:
+    async def get_workout_exercises_by_workouts(
+        self, workout_ids: list[str]
+    ) -> list[dict[str, object]]:
         assert workout_ids == ["workout-1", "workout-2"]
         return [
             {"id": "we-1", "workout_id": "workout-1", "exercise_id": "exercise-1"},
@@ -767,14 +878,30 @@ class FakeTrainingRepository:
     async def get_sets_by_workout_exercises(self, ids: list[str]) -> list[dict[str, object]]:
         assert ids == ["we-1", "we-2"]
         return [
-            {"id": "set-1", "workout_exercise_id": "we-1", "weight": 100, "reps": 5, "is_completed": True},
-            {"id": "set-2", "workout_exercise_id": "we-2", "weight": 110, "reps": 5, "is_completed": True},
+            {
+                "id": "set-1",
+                "workout_exercise_id": "we-1",
+                "weight": 100,
+                "reps": 5,
+                "is_completed": True,
+            },
+            {
+                "id": "set-2",
+                "workout_exercise_id": "we-2",
+                "weight": 110,
+                "reps": 5,
+                "is_completed": True,
+            },
         ]
 
 
 @pytest.mark.asyncio
-async def test_strength_progress_returns_structured_summary(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("app.services.training_analytics.TrainingRepository", FakeTrainingRepository)
+async def test_strength_progress_returns_structured_summary(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        "app.services.training_analytics.TrainingRepository", FakeTrainingRepository
+    )
 
     result = await TrainingAnalyticsService(make_settings()).get_strength_progress(
         "user-1",
@@ -788,7 +915,9 @@ async def test_strength_progress_returns_structured_summary(monkeypatch: pytest.
 
 @pytest.mark.asyncio
 async def test_user_profile_returns_recommendation_context(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("app.services.training_analytics.TrainingRepository", FakeTrainingRepository)
+    monkeypatch.setattr(
+        "app.services.training_analytics.TrainingRepository", FakeTrainingRepository
+    )
 
     result = await TrainingAnalyticsService(make_settings()).get_user_profile("user-1")
 

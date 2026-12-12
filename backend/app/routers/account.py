@@ -10,13 +10,34 @@ from app.services.supabase import SupabaseService
 router = APIRouter(prefix="/account", tags=["account"])
 
 
-@router.delete("")
-async def delete_account(user: AuthenticatedUser = Depends(get_authenticated_user)) -> dict[str, bool]:
-    """Delete the authenticated Supabase Auth user and cascade owned data."""
+@router.delete(
+    "",
+    responses={
+        status.HTTP_403_FORBIDDEN: {
+            "description": "Delegated OAuth sessions cannot delete accounts. A first-party session is required."
+        }
+    },
+)
+async def delete_account(
+    user: AuthenticatedUser = Depends(get_authenticated_user),
+) -> dict[str, bool]:
+    """Delete the authenticated user's account using a first-party session only.
+
+    Delegated OAuth sessions are rejected so connected clients cannot perform this
+    destructive account operation. Owned data is removed through existing cascades.
+    """
+
+    if user.client_id is not None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Account deletion requires a first-party session.",
+        )
 
     settings = get_settings()
     if not settings.has_supabase_credentials:
-        raise HTTPException(status_code=500, detail="Supabase service credentials are not configured.")
+        raise HTTPException(
+            status_code=500, detail="Supabase service credentials are not configured."
+        )
 
     async with SupabaseService(settings) as supabase:
         try:
