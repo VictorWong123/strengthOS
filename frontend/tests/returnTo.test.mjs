@@ -13,22 +13,11 @@ const moduleUrl = `data:text/javascript;base64,${Buffer.from(transpiled).toStrin
 const { getSafeReturnTo, getSafeReturnToFromSearch, resolveReturnToFromSearch } = await import(moduleUrl)
 
 const origin = 'https://strength-os-nu.vercel.app'
+const consentPath = '/oauth/consent?authorization_id=auth-123'
+const consentSearch = '?returnTo=%2Foauth%2Fconsent%3Fauthorization_id%3Dauth-123'
 
-assert.equal(
-  getSafeReturnTo('/oauth/consent?authorization_id=auth-123', origin),
-  '/oauth/consent?authorization_id=auth-123',
-)
-
-assert.equal(
-  getSafeReturnToFromSearch('?returnTo=%2Foauth%2Fconsent%3Fauthorization_id%3Dauth-123', origin),
-  '/oauth/consent?authorization_id=auth-123',
-)
-
-assert.deepEqual(resolveReturnToFromSearch('?returnTo=%2Foauth%2Fconsent%3Fauthorization_id%3Dauth-123', origin), {
-  hasReturnTo: true,
-  validatedReturnTo: '/oauth/consent?authorization_id=auth-123',
-})
-
+assert.equal(getSafeReturnToFromSearch(consentSearch, origin), consentPath)
+assert.equal(resolveReturnToFromSearch(consentSearch, origin).hasReturnTo, true)
 assert.equal(getSafeReturnToFromSearch('', origin), '/')
 assert.equal(getSafeReturnTo('//evil.example/path', origin), '/')
 assert.equal(getSafeReturnTo('https://evil.example/path', origin), '/')

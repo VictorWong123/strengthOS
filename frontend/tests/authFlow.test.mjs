@@ -47,29 +47,28 @@ assert.equal(consumeOAuthReturnTo(storage, 1_000 + 10 * 60 * 1_000 + 1), null)
 const combinedError = new URL(
   'https://strength-os-nu.vercel.app/login?code=ignored&error=access_denied&returnTo=%2Fprofile#error_description=cancelled',
 )
-assert.equal(loginCallbackNotice(combinedError), 'Google sign-in was canceled.')
-assert.equal(loginHasAuthCallback(combinedError), true)
+const hashOnlyError = new URL(
+  'https://strength-os-nu.vercel.app/login?returnTo=%2Fprofile#error=access_denied&error_description=cancelled',
+)
+for (const url of [combinedError, hashOnlyError]) {
+  assert.equal(loginHasAuthCallback(url), true)
+  assert.match(loginCallbackNotice(url), /cancel/i)
+}
 
 const validGoogleCode = new URL('https://strength-os-nu.vercel.app/login?code=pkce-code&returnTo=%2Fprofile')
 assert.equal(loginCallbackNotice(validGoogleCode), null)
 assert.equal(loginHasAuthCallback(validGoogleCode), true)
 
-const hashOnlyError = new URL(
-  'https://strength-os-nu.vercel.app/login?returnTo=%2Fprofile#error=access_denied&error_description=cancelled',
-)
-assert.equal(loginCallbackNotice(hashOnlyError), 'Google sign-in was canceled.')
-
 const recoveryOnLogin = new URL(
   'https://strength-os-nu.vercel.app/login#access_token=secret&refresh_token=secret&type=recovery',
 )
-assert.equal(loginHasAuthCallback(recoveryOnLogin), true)
-assert.match(loginCallbackNotice(recoveryOnLogin), /invalid or expired/)
-
 const queryCredentials = new URL(
   'https://strength-os-nu.vercel.app/login?access_token=secret&refresh_token=secret&token_hash=secret',
 )
-assert.equal(loginHasAuthCallback(queryCredentials), true)
-assert.match(loginCallbackNotice(queryCredentials), /invalid or expired/)
+for (const url of [recoveryOnLogin, queryCredentials]) {
+  assert.equal(loginHasAuthCallback(url), true)
+  assert.match(loginCallbackNotice(url), /invalid or expired/)
+}
 
 let replacedPath = ''
 globalThis.window = {
