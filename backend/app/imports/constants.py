@@ -56,6 +56,15 @@ class SetType(StrEnum):
     DROP = "drop"
 
 
+HEVY_SET_TYPES = {
+    "normal": SetType.WORKING,
+    "warmup": SetType.WARMUP,
+    "failure": SetType.FAILURE,
+    "dropset": SetType.DROP,
+}
+SET_TYPE_ALIASES = {**HEVY_SET_TYPES, "working": SetType.WORKING, "drop": SetType.DROP}
+
+
 class LoggingMode(StrEnum):
     """Canonical StrengthOS exercise logging modes."""
 

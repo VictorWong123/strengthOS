@@ -1,7 +1,7 @@
 """FastMCP tool registration for direct Supabase training analytics."""
 
 from collections.abc import Awaitable, Callable
-from typing import Annotated, Any, TypeVar
+from typing import Annotated, Any, TypeVar, TypeVarTuple
 
 from fastapi import HTTPException
 from fastmcp import FastMCP
@@ -15,6 +15,7 @@ from app.services.training_analytics import TrainingAnalyticsService
 from app.services.workout_import import WorkoutImportService
 
 ToolResult = TypeVar("ToolResult")
+Args = TypeVarTuple("Args")
 
 
 def create_mcp_app(settings: Settings):
@@ -47,11 +48,12 @@ def create_mcp_app(settings: Settings):
 
     async def authenticated_call(
         headers: dict[str, str],
-        handler: Callable[[str], Awaitable[ToolResult]],
+        handler: Callable[[str, *Args], Awaitable[ToolResult]],
+        *args: *Args,
     ) -> ToolResult:
         """Authenticate an MCP request and run a user-scoped tool handler."""
 
-        return await authenticated_user_call(headers, lambda user: handler(user.id))
+        return await authenticated_user_call(headers, lambda user: handler(user.id, *args))
 
     @mcp.tool(
         annotations={
@@ -95,9 +97,7 @@ def create_mcp_app(settings: Settings):
     ) -> dict[str, Any]:
         """Return recent workouts for the authenticated user."""
 
-        return await authenticated_call(
-            headers, lambda user_id: analytics.get_recent_workouts(user_id, days)
-        )
+        return await authenticated_call(headers, analytics.get_recent_workouts, days)
 
     @mcp.tool
     async def get_workout(
@@ -106,9 +106,7 @@ def create_mcp_app(settings: Settings):
     ) -> dict[str, Any]:
         """Return one workout for the authenticated user."""
 
-        return await authenticated_call(
-            headers, lambda user_id: analytics.get_workout(user_id, workout_id)
-        )
+        return await authenticated_call(headers, analytics.get_workout, workout_id)
 
     @mcp.tool
     async def get_exercise_history(
@@ -118,10 +116,7 @@ def create_mcp_app(settings: Settings):
     ) -> dict[str, Any]:
         """Return recent set history for one exercise."""
 
-        return await authenticated_call(
-            headers,
-            lambda user_id: analytics.get_exercise_history(user_id, exercise_name, days),
-        )
+        return await authenticated_call(headers, analytics.get_exercise_history, exercise_name, days)
 
     @mcp.tool
     async def get_strength_progress(
@@ -131,10 +126,7 @@ def create_mcp_app(settings: Settings):
     ) -> dict[str, Any]:
         """Return strength and volume trend data for one exercise."""
 
-        return await authenticated_call(
-            headers,
-            lambda user_id: analytics.get_strength_progress(user_id, exercise_name, days),
-        )
+        return await authenticated_call(headers, analytics.get_strength_progress, exercise_name, days)
 
     @mcp.tool
     async def get_weekly_training_summary(
@@ -143,10 +135,7 @@ def create_mcp_app(settings: Settings):
     ) -> dict[str, Any]:
         """Return week-by-week training summary for the authenticated user."""
 
-        return await authenticated_call(
-            headers,
-            lambda user_id: analytics.get_weekly_training_summary(user_id, weeks),
-        )
+        return await authenticated_call(headers, analytics.get_weekly_training_summary, weeks)
 
     @mcp.tool
     async def get_volume_by_muscle_group(
@@ -155,10 +144,7 @@ def create_mcp_app(settings: Settings):
     ) -> dict[str, Any]:
         """Return training volume grouped by primary muscle."""
 
-        return await authenticated_call(
-            headers,
-            lambda user_id: analytics.get_volume_by_muscle_group(user_id, days),
-        )
+        return await authenticated_call(headers, analytics.get_volume_by_muscle_group, days)
 
     @mcp.tool
     async def get_personal_records(
@@ -167,9 +153,7 @@ def create_mcp_app(settings: Settings):
     ) -> dict[str, Any]:
         """Return best estimated one-rep-max records by exercise."""
 
-        return await authenticated_call(
-            headers, lambda user_id: analytics.get_personal_records(user_id, days)
-        )
+        return await authenticated_call(headers, analytics.get_personal_records, days)
 
     @mcp.tool
     async def find_stagnating_exercises(
@@ -178,10 +162,7 @@ def create_mcp_app(settings: Settings):
     ) -> dict[str, Any]:
         """Return exercises with enough exposures and little recent progress."""
 
-        return await authenticated_call(
-            headers,
-            lambda user_id: analytics.find_stagnating_exercises(user_id, days),
-        )
+        return await authenticated_call(headers, analytics.find_stagnating_exercises, days)
 
     @mcp.tool
     async def find_undertrained_muscle_groups(
@@ -190,10 +171,7 @@ def create_mcp_app(settings: Settings):
     ) -> dict[str, Any]:
         """Return muscle groups with low recent working-set exposure."""
 
-        return await authenticated_call(
-            headers,
-            lambda user_id: analytics.find_undertrained_muscle_groups(user_id, days),
-        )
+        return await authenticated_call(headers, analytics.find_undertrained_muscle_groups, days)
 
     @mcp.tool
     async def get_current_routines(

@@ -1,7 +1,6 @@
 """Supabase bearer-token authentication for FastAPI and FastMCP callers."""
 
 import base64
-import binascii
 from dataclasses import dataclass
 import json
 from typing import Any
@@ -28,20 +27,23 @@ class InvalidTokenClaims(ValueError):
     """Raised when a verified token cannot be safely classified."""
 
 
+def unauthorized(detail: str) -> HTTPException:
+    """Create a consistent bearer-token authentication failure."""
+
+    return HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail=detail,
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+
 def token_client_id(token: str) -> str | None:
     """Read client_id only after the token has been verified by Supabase Auth."""
 
     try:
         encoded = token.split(".")[1]
         payload = json.loads(base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4)))
-    except (
-        IndexError,
-        ValueError,
-        TypeError,
-        UnicodeDecodeError,
-        binascii.Error,
-        json.JSONDecodeError,
-    ) as exc:
+    except (IndexError, TypeError, ValueError) as exc:
         raise InvalidTokenClaims("Access token claims are malformed.") from exc
     if not isinstance(payload, dict):
         raise InvalidTokenClaims("Access token claims must be an object.")
@@ -61,11 +63,7 @@ def extract_bearer_token(authorization: str | None) -> str:
 
     scheme, separator, token = (authorization or "").partition(" ")
     if not separator or scheme.casefold() != "bearer" or not token.strip():
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Missing bearer token.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+        raise unauthorized("Missing bearer token.")
     return token.strip()
 
 
@@ -91,35 +89,19 @@ async def verify_supabase_token(token: str, settings: Settings | None = None) ->
         try:
             response = await client.get(url, headers=headers)
         except httpx.HTTPError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Unable to validate bearer token.",
-                headers={"WWW-Authenticate": "Bearer"},
-            ) from exc
+            raise unauthorized("Unable to validate bearer token.") from exc
 
     if response.status_code != status.HTTP_200_OK:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or expired bearer token.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+        raise unauthorized("Invalid or expired bearer token.")
 
     payload: dict[str, Any] = response.json()
     user_id = str(payload.get("id") or "")
     if not user_id:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Bearer token did not resolve to a user.",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+        raise unauthorized("Bearer token did not resolve to a user.")
     try:
         client_id = token_client_id(token)
     except InvalidTokenClaims as exc:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Bearer token contains invalid claims.",
-            headers={"WWW-Authenticate": "Bearer"},
-        ) from exc
+        raise unauthorized("Bearer token contains invalid claims.") from exc
     return AuthenticatedUser(
         id=user_id,
         email=payload.get("email"),

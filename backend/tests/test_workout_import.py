@@ -13,7 +13,7 @@ from app.services import workout_import as import_module
 from app.services.workout_import import WorkoutImportService, contains_reserved_identity_key
 
 
-def generic_workout(**overrides: object) -> dict[str, object]:
+def generic_workout(*, reps: int = 8, **overrides: object) -> dict[str, object]:
     payload: dict[str, object] = {
         "external_id": "workout-1",
         "name": "Push Day",
@@ -23,7 +23,7 @@ def generic_workout(**overrides: object) -> dict[str, object]:
             {
                 "external_id": "bench",
                 "name": "Bench Press (Barbell)",
-                "sets": [{"type": "working", "weight": 100, "weight_unit": "kg", "reps": 8}],
+                "sets": [{"type": "working", "weight": 100, "weight_unit": "kg", "reps": reps}],
             }
         ],
     }
@@ -74,6 +74,13 @@ def test_content_fingerprint_ignores_provider_identity_and_timestamps() -> None:
     )
 
     assert first.fingerprint == second.fingerprint
+
+
+def test_content_fingerprint_changes_with_set_performance() -> None:
+    first = normalize_workout("tracker", generic_workout())
+    second = normalize_workout("tracker", generic_workout(reps=9))
+
+    assert first.fingerprint != second.fingerprint
 
 
 @pytest.mark.parametrize(

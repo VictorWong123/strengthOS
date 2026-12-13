@@ -5,7 +5,7 @@ from decimal import Decimal
 import json
 from typing import Annotated, Any
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
 from app.imports.constants import (
     ImportReason,
@@ -166,26 +166,3 @@ class ImportWorkoutResult(BaseModel):
     exercises_imported: int = 0
     sets_imported: int = 0
     message: str | None = None
-
-
-class ImportBatchResult(BaseModel):
-    """Aggregate MCP import response."""
-
-    source: str
-    dry_run: bool
-    received: int
-    imported: int
-    would_import: int
-    duplicates_skipped: int
-    conflicts_skipped: int
-    failed: int
-    exercises_imported: int
-    sets_imported: int
-    results: list[ImportWorkoutResult]
-
-    @field_validator("source")
-    @classmethod
-    def source_is_normalized(cls, value: str) -> str:
-        if not value or value != value.strip().casefold():
-            raise ValueError("source must be lowercase and trimmed")
-        return value

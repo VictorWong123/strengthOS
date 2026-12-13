@@ -1,9 +1,9 @@
 """Pure normalization functions for workout import payloads."""
 
+import hashlib
 import re
 import uuid
-import hashlib
-from datetime import UTC, datetime
+from datetime import UTC
 from decimal import Decimal, ROUND_HALF_UP
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -12,7 +12,7 @@ from app.imports.adapters.hevy import adapt_hevy_workout
 from app.imports.constants import (
     LoggingMode,
     POUNDS_PER_KILOGRAM,
-    SetType,
+    SET_TYPE_ALIASES,
     WEIGHT_PRECISION,
     WeightUnit,
 )
@@ -30,14 +30,6 @@ from app.imports.schemas import (
 SOURCE_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 HEVY_CSV_TIMEZONE = ZoneInfo("America/New_York")
 RESERVED_IMPORT_SOURCES = {"strengthos", "custom", "seed", "exercisedb"}
-SET_TYPE_ALIASES = {
-    "normal": SetType.WORKING,
-    "working": SetType.WORKING,
-    "warmup": SetType.WARMUP,
-    "failure": SetType.FAILURE,
-    "dropset": SetType.DROP,
-    "drop": SetType.DROP,
-}
 
 
 def normalize_source(source: str) -> str:
@@ -49,14 +41,6 @@ def normalize_source(source: str) -> str:
     if normalized in RESERVED_IMPORT_SOURCES:
         raise ValueError("source is reserved by StrengthOS")
     return normalized
-
-
-def normalize_timestamp(value: datetime) -> datetime:
-    """Return an aware UTC timestamp and reject timezone-free input."""
-
-    if value.tzinfo is None or value.utcoffset() is None:
-        raise ValueError("workout timestamps must include a timezone")
-    return value.astimezone(UTC)
 
 
 def normalize_name(value: str) -> str:
@@ -153,8 +137,8 @@ def normalize_workout(source: str, payload: dict[str, Any]) -> NormalizedWorkout
         if source == "hevy" and "start_time" in payload
         else GenericWorkout.model_validate(payload)
     )
-    started_at = normalize_timestamp(generic.started_at)
-    completed_at = normalize_timestamp(generic.completed_at)
+    started_at = generic.started_at.astimezone(UTC)
+    completed_at = generic.completed_at.astimezone(UTC)
     provided_external_id = (generic.external_id or "").strip()
     supplied_external_id = bool(provided_external_id)
     external_id = provided_external_id or fallback_external_id(
@@ -177,7 +161,7 @@ def normalize_workout(source: str, payload: dict[str, Any]) -> NormalizedWorkout
         )
         legacy_value = f"{legacy_started_at.isoformat()}:{generic.name.strip()}"
         metadata["legacy_external_id"] = hashlib.sha256(legacy_value.encode()).hexdigest()[:32]
-    workout = NormalizedWorkout(
+    return NormalizedWorkout(
         source=source,
         external_id=external_id,
         supplied_external_id=supplied_external_id,
@@ -186,8 +170,7 @@ def normalize_workout(source: str, payload: dict[str, Any]) -> NormalizedWorkout
         completed_at=completed_at,
         duration_seconds=int((completed_at - started_at).total_seconds()),
         notes=generic.notes,
-        fingerprint="pending",
+        fingerprint=generate_workout_fingerprint(exercises),
         metadata=metadata,
         exercises=exercises,
     )
-    return workout.model_copy(update={"fingerprint": generate_workout_fingerprint(workout)})

@@ -1,5 +1,7 @@
 """Orchestration for validated, idempotent workout imports."""
 
+from collections import Counter
+from datetime import timedelta
 import json
 from decimal import InvalidOperation
 from typing import Any
@@ -17,7 +19,7 @@ from app.imports.constants import (
     MAX_IMPORT_REQUEST_BYTES,
 )
 from app.imports.normalization import normalize_source, normalize_workout
-from app.imports.schemas import ImportBatchResult, ImportWorkoutResult, NormalizedWorkout
+from app.imports.schemas import ImportWorkoutResult, NormalizedWorkout
 from app.repositories.workout_import import WorkoutImportRepository
 
 RESERVED_IDENTITY_KEY = "user_id"
@@ -71,7 +73,7 @@ class WorkoutImportService:
                 )
                 for payload in workouts
             ]
-        return summarize_import_results(normalized_source, dry_run, results).model_dump(mode="json")
+        return summarize_import_results(normalized_source, dry_run, results)
 
     async def _process_workout(
         self,
@@ -126,6 +128,14 @@ def classify_incoming_duplicate(
 ) -> ImportWorkoutResult | None:
     """Apply database-equivalent rules to earlier new workouts in the same batch."""
 
+    tolerance = timedelta(seconds=DUPLICATE_TIME_TOLERANCE_SECONDS)
+
+    def is_close_time_match(candidate: NormalizedWorkout) -> bool:
+        return (
+            abs(candidate.started_at - workout.started_at) <= tolerance
+            and abs(candidate.completed_at - workout.completed_at) <= tolerance
+        )
+
     if any(item.external_id == workout.external_id for item in accepted_workouts):
         return incoming_match_result(
             workout, ImportStatus.SKIPPED, ImportReason.DUPLICATE_EXTERNAL_ID
@@ -140,15 +150,7 @@ def classify_incoming_duplicate(
     if not overlaps:
         return None
     candidate = overlaps[0]
-    close_start = (
-        abs((candidate.started_at - workout.started_at).total_seconds())
-        <= DUPLICATE_TIME_TOLERANCE_SECONDS
-    )
-    close_end = (
-        abs((candidate.completed_at - workout.completed_at).total_seconds())
-        <= DUPLICATE_TIME_TOLERANCE_SECONDS
-    )
-    if close_start and close_end:
+    if is_close_time_match(candidate):
         return incoming_match_result(workout, ImportStatus.SKIPPED, ImportReason.DUPLICATE_TIME)
     if candidate.fingerprint == workout.fingerprint:
         return incoming_match_result(
@@ -206,22 +208,20 @@ def summarize_import_results(
     source: str,
     dry_run: bool,
     results: list[ImportWorkoutResult],
-) -> ImportBatchResult:
+) -> dict[str, Any]:
     """Aggregate stable counts without hiding individual outcomes."""
 
-    def count(status: ImportStatus) -> int:
-        return sum(item.status is status for item in results)
-
-    return ImportBatchResult(
-        source=source,
-        dry_run=dry_run,
-        received=len(results),
-        imported=count(ImportStatus.IMPORTED),
-        would_import=count(ImportStatus.WOULD_IMPORT),
-        duplicates_skipped=count(ImportStatus.SKIPPED),
-        conflicts_skipped=count(ImportStatus.CONFLICT),
-        failed=count(ImportStatus.FAILED),
-        exercises_imported=sum(item.exercises_imported for item in results),
-        sets_imported=sum(item.sets_imported for item in results),
-        results=results,
-    )
+    status_counts = Counter(item.status for item in results)
+    return {
+        "source": source,
+        "dry_run": dry_run,
+        "received": len(results),
+        "imported": status_counts[ImportStatus.IMPORTED],
+        "would_import": status_counts[ImportStatus.WOULD_IMPORT],
+        "duplicates_skipped": status_counts[ImportStatus.SKIPPED],
+        "conflicts_skipped": status_counts[ImportStatus.CONFLICT],
+        "failed": status_counts[ImportStatus.FAILED],
+        "exercises_imported": sum(item.exercises_imported for item in results),
+        "sets_imported": sum(item.sets_imported for item in results),
+        "results": [item.model_dump(mode="json") for item in results],
+    }

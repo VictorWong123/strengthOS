@@ -2,14 +2,8 @@
 
 from typing import Any
 
+from app.imports.constants import HEVY_SET_TYPES
 from app.imports.schemas import GenericWorkout
-
-HEVY_SET_TYPE_MAP = {
-    "normal": "working",
-    "warmup": "warmup",
-    "failure": "failure",
-    "dropset": "drop",
-}
 
 
 def adapt_hevy_workout(payload: dict[str, Any]) -> GenericWorkout:
@@ -21,20 +15,21 @@ def adapt_hevy_workout(payload: dict[str, Any]) -> GenericWorkout:
     exercises = [
         adapt_hevy_exercise(require_object(item, "exercise")) for item in exercise_payloads
     ]
-    generic = {
-        "external_id": payload.get("id"),
-        "name": payload.get("title"),
-        "started_at": payload.get("start_time"),
-        "completed_at": payload.get("end_time"),
-        "notes": payload.get("description"),
-        "exercises": exercises,
-        "provider_metadata": {
-            "created_at": payload.get("created_at"),
-            "updated_at": payload.get("updated_at"),
-            "routine_id": payload.get("routine_id"),
+    return GenericWorkout.model_validate(
+        {
+            "external_id": payload.get("id"),
+            "name": payload.get("title"),
+            "started_at": payload.get("start_time"),
+            "completed_at": payload.get("end_time"),
+            "notes": payload.get("description"),
+            "exercises": exercises,
+            "provider_metadata": {
+                "created_at": payload.get("created_at"),
+                "updated_at": payload.get("updated_at"),
+                "routine_id": payload.get("routine_id"),
+            },
         },
-    }
-    return GenericWorkout.model_validate(generic)
+    )
 
 
 def adapt_hevy_exercise(payload: dict[str, Any]) -> dict[str, Any]:
@@ -57,7 +52,9 @@ def adapt_hevy_set(payload: dict[str, Any]) -> dict[str, Any]:
     """Translate one native Hevy set without discarding unsupported metrics."""
 
     return {
-        "type": HEVY_SET_TYPE_MAP.get(str(payload.get("type", "")).casefold(), payload.get("type")),
+        "type": HEVY_SET_TYPES.get(
+            str(payload.get("type", "")).casefold(), payload.get("type")
+        ),
         "weight": payload.get("weight_kg"),
         "weight_unit": "kg",
         "reps": payload.get("reps"),

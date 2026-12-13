@@ -20,10 +20,9 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from app.imports.exercise_mappings import MAPPED_EXERCISES, PRIMARY_MUSCLES
-from app.imports.constants import DUPLICATE_TIME_TOLERANCE_SECONDS
+from app.imports.constants import DUPLICATE_TIME_TOLERANCE_SECONDS, HEVY_SET_TYPES
 
 TIMEZONE = ZoneInfo("America/New_York")
-KNOWN_SET_TYPES = {"normal", "warmup", "failure", "dropset"}
 
 
 @dataclass(frozen=True)
@@ -134,7 +133,7 @@ def number(value: str) -> float | None:
 def validate_row(row: dict[str, str]) -> None:
     """Reject malformed values instead of silently changing imported history."""
 
-    if row["set_type"].casefold() not in KNOWN_SET_TYPES:
+    if row["set_type"].casefold() not in HEVY_SET_TYPES:
         raise ValueError(f"Unsupported Hevy set type: {row['set_type']}.")
     for field in ("set_index", "reps", "duration_seconds"):
         value = number(row[field])
@@ -162,23 +161,20 @@ def infer_logging_mode(block: ExerciseBlock) -> str:
 def emit_sql(workouts: list[HevyWorkout], user_id: uuid.UUID) -> str:
     """Build an all-or-nothing, conflict-detecting import transaction."""
 
-    private_titles = sorted(
-        {block.title for workout in workouts for block in workout.blocks} - MAPPED_EXERCISES.keys()
-    )
+    private_blocks: dict[str, ExerciseBlock] = {}
+    for workout in workouts:
+        for block in workout.blocks:
+            if block.title not in MAPPED_EXERCISES:
+                private_blocks.setdefault(block.title, block)
     lines = [
         "begin;",
         "set local standard_conforming_strings = on;",
         "set local statement_timeout = '60s';",
         f"select pg_advisory_xact_lock(hashtextextended({sql(str(user_id))}, 0));",
     ]
-    for title in private_titles:
+    for title in sorted(private_blocks):
         exercise_id = stable_id(user_id, f"exercise:{title}")
-        mode = next(
-            infer_logging_mode(block)
-            for workout in workouts
-            for block in workout.blocks
-            if block.title == title
-        )
+        mode = infer_logging_mode(private_blocks[title])
         external_id = f"hevy-{hashlib.sha256(f'{user_id}:{title}'.encode()).hexdigest()[:24]}"
         lines.append(
             "insert into public.exercises "
@@ -241,7 +237,7 @@ def emit_sql(workouts: list[HevyWorkout], user_id: uuid.UUID) -> str:
                 lines.append(
                     "insert into public.workout_sets "
                     "(id, workout_exercise_id, set_order, set_type, weight, reps, duration_seconds, rpe, is_completed, completed_at) values "
-                    f"({sql(set_id)}, {sql(workout_exercise_id)}, {int(number(row['set_index']) or 0)}, {sql(set_type(row['set_type']))}, "
+                    f"({sql(set_id)}, {sql(workout_exercise_id)}, {int(number(row['set_index']) or 0)}, {sql(HEVY_SET_TYPES[row['set_type'].casefold()].value)}, "
                     f"{sql_or_null(number(row['weight_lbs']))}, {sql_or_null(number(row['reps']))}, "
                     f"{sql_or_null(number(row['duration_seconds']))}, {sql_or_null(number(row['rpe']))}, true, null) "
                     "on conflict (id) do nothing;"
@@ -284,12 +280,6 @@ def safe_dollar_delimiter(workout: HevyWorkout) -> str:
         if delimiter not in source:
             return delimiter
         suffix += 1
-
-
-def set_type(value: str) -> str:
-    return {"warmup": "warmup", "failure": "failure", "dropset": "drop"}.get(
-        value.casefold(), "working"
-    )
 
 
 def sql(value: object) -> str:
