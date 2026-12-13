@@ -3,9 +3,9 @@
 from datetime import datetime
 from decimal import Decimal
 import json
-from typing import Any
+from typing import Annotated, Any
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.imports.constants import (
     ImportReason,
@@ -21,6 +21,21 @@ from app.imports.constants import (
 )
 
 
+def validate_metadata(value: dict[str, Any]) -> dict[str, Any]:
+    """Require JSON metadata to stay small and serializable."""
+
+    try:
+        encoded = json.dumps(value, separators=(",", ":"), allow_nan=False).encode()
+    except (TypeError, ValueError) as exc:
+        raise ValueError("provider_metadata must contain JSON values") from exc
+    if len(encoded) > MAX_METADATA_BYTES:
+        raise ValueError(f"provider_metadata must not exceed {MAX_METADATA_BYTES} bytes")
+    return value
+
+
+ProviderMetadata = Annotated[dict[str, Any], AfterValidator(validate_metadata)]
+
+
 class GenericSet(BaseModel):
     """One set in the provider-neutral MCP input format."""
 
@@ -34,12 +49,7 @@ class GenericSet(BaseModel):
     bodyweight: Decimal | None = Field(default=None, ge=0)
     rpe: Decimal | None = Field(default=None, ge=1, le=10)
     notes: str | None = Field(default=None, max_length=MAX_NOTES_LENGTH)
-    provider_metadata: dict[str, Any] = Field(default_factory=dict)
-
-    @field_validator("provider_metadata")
-    @classmethod
-    def metadata_is_bounded(cls, value: dict[str, Any]) -> dict[str, Any]:
-        return validate_metadata(value)
+    provider_metadata: ProviderMetadata = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def validate_performance(self) -> "GenericSet":
@@ -67,12 +77,7 @@ class GenericExercise(BaseModel):
     superset_id: str | int | None = None
     logging_mode: LoggingMode | None = None
     sets: list[GenericSet] = Field(min_length=1, max_length=MAX_SETS_PER_EXERCISE)
-    provider_metadata: dict[str, Any] = Field(default_factory=dict)
-
-    @field_validator("provider_metadata")
-    @classmethod
-    def metadata_is_bounded(cls, value: dict[str, Any]) -> dict[str, Any]:
-        return validate_metadata(value)
+    provider_metadata: ProviderMetadata = Field(default_factory=dict)
 
 
 class GenericWorkout(BaseModel):
@@ -85,12 +90,7 @@ class GenericWorkout(BaseModel):
     completed_at: datetime
     notes: str | None = Field(default=None, max_length=MAX_NOTES_LENGTH)
     exercises: list[GenericExercise] = Field(min_length=1, max_length=MAX_EXERCISES_PER_WORKOUT)
-    provider_metadata: dict[str, Any] = Field(default_factory=dict)
-
-    @field_validator("provider_metadata")
-    @classmethod
-    def metadata_is_bounded(cls, value: dict[str, Any]) -> dict[str, Any]:
-        return validate_metadata(value)
+    provider_metadata: ProviderMetadata = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def validate_interval(self) -> "GenericWorkout":
@@ -189,15 +189,3 @@ class ImportBatchResult(BaseModel):
         if not value or value != value.strip().casefold():
             raise ValueError("source must be lowercase and trimmed")
         return value
-
-
-def validate_metadata(value: dict[str, Any]) -> dict[str, Any]:
-    """Require JSON metadata to stay small and serializable."""
-
-    try:
-        encoded = json.dumps(value, separators=(",", ":"), allow_nan=False).encode()
-    except (TypeError, ValueError) as exc:
-        raise ValueError("provider_metadata must contain JSON values") from exc
-    if len(encoded) > MAX_METADATA_BYTES:
-        raise ValueError(f"provider_metadata must not exceed {MAX_METADATA_BYTES} bytes")
-    return value

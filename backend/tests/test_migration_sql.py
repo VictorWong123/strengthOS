@@ -1,40 +1,22 @@
 from pathlib import Path
 
 
-MIGRATION_SQL = (
-    Path(__file__).resolve().parents[2]
-    / "supabase"
-    / "migrations"
-    / "202606180002_harden_workout_rls_constraints.sql"
-).read_text(encoding="utf-8")
+MIGRATIONS_DIR = Path(__file__).resolve().parents[2] / "supabase" / "migrations"
 
-TRAINING_FEATURES_MIGRATION_SQL = (
-    Path(__file__).resolve().parents[2]
-    / "supabase"
-    / "migrations"
-    / "20260919233018_add_training_features.sql"
-).read_text(encoding="utf-8")
 
-WORKOUT_IMPORT_SQL = (
-    Path(__file__).resolve().parents[2]
-    / "supabase"
-    / "migrations"
-    / "20261212182354_add_workout_imports.sql"
-).read_text(encoding="utf-8")
+def read_migration(filename: str) -> str:
+    return (MIGRATIONS_DIR / filename).read_text(encoding="utf-8")
 
-OAUTH_DATA_ACCESS_SQL = (
-    Path(__file__).resolve().parents[2]
-    / "supabase"
-    / "migrations"
-    / "20261212193734_restrict_delegated_oauth_data_access.sql"
-).read_text(encoding="utf-8")
 
-DEFERRED_EXERCISE_REFERENCE_SQL = (
-    Path(__file__).resolve().parents[2]
-    / "supabase"
-    / "migrations"
-    / "20261212194131_defer_exercise_reference_constraints.sql"
-).read_text(encoding="utf-8")
+MIGRATION_SQL = read_migration("202606180002_harden_workout_rls_constraints.sql")
+TRAINING_FEATURES_MIGRATION_SQL = read_migration("20260919233018_add_training_features.sql")
+WORKOUT_IMPORT_SQL = read_migration("20261212182354_add_workout_imports.sql")
+OAUTH_DATA_ACCESS_SQL = read_migration(
+    "20261212193734_restrict_delegated_oauth_data_access.sql"
+)
+DEFERRED_EXERCISE_REFERENCE_SQL = read_migration(
+    "20261212194131_defer_exercise_reference_constraints.sql"
+)
 
 
 def test_workout_sets_update_policy_checks_new_owner() -> None:

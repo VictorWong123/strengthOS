@@ -8,7 +8,6 @@ from decimal import Decimal, ROUND_HALF_UP
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from app.imports.adapters.generic import adapt_generic_workout
 from app.imports.adapters.hevy import adapt_hevy_workout
 from app.imports.constants import (
     LoggingMode,
@@ -50,14 +49,6 @@ def normalize_source(source: str) -> str:
     if normalized in RESERVED_IMPORT_SOURCES:
         raise ValueError("source is reserved by StrengthOS")
     return normalized
-
-
-def adapt_workout(source: str, payload: dict[str, Any]) -> GenericWorkout:
-    """Choose the narrow provider adapter, falling back to the generic format."""
-
-    if source == "hevy" and "start_time" in payload:
-        return adapt_hevy_workout(payload)
-    return adapt_generic_workout(payload)
 
 
 def normalize_timestamp(value: datetime) -> datetime:
@@ -157,14 +148,17 @@ def normalize_exercise(
 def normalize_workout(source: str, payload: dict[str, Any]) -> NormalizedWorkout:
     """Validate and normalize one provider or generic workout payload."""
 
-    generic = adapt_workout(source, payload)
+    generic = (
+        adapt_hevy_workout(payload)
+        if source == "hevy" and "start_time" in payload
+        else GenericWorkout.model_validate(payload)
+    )
     started_at = normalize_timestamp(generic.started_at)
     completed_at = normalize_timestamp(generic.completed_at)
-    supplied_external_id = bool(generic.external_id and generic.external_id.strip())
-    external_id = (
-        generic.external_id.strip()
-        if supplied_external_id and generic.external_id
-        else fallback_external_id(source, started_at.isoformat(), generic.name)
+    provided_external_id = (generic.external_id or "").strip()
+    supplied_external_id = bool(provided_external_id)
+    external_id = provided_external_id or fallback_external_id(
+        source, started_at.isoformat(), generic.name
     )
     exercises = [
         normalize_exercise(

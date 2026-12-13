@@ -461,7 +461,8 @@ async def test_supabase_delete_auth_user_calls_admin_endpoint(
     )
 
 
-def test_delete_account_uses_authenticated_user_id(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.fixture
+def account_delete_app(monkeypatch: pytest.MonkeyPatch):
     calls: list[str] = []
     monkeypatch.setattr(account, "get_settings", lambda: make_settings())
 
@@ -480,6 +481,11 @@ def test_delete_account_uses_authenticated_user_id(monkeypatch: pytest.MonkeyPat
 
     monkeypatch.setattr(account, "SupabaseService", FakeAccountSupabaseService)
     app = app_main.create_app()
+    return app, calls
+
+
+def test_delete_account_uses_authenticated_user_id(account_delete_app) -> None:
+    app, calls = account_delete_app
     app.dependency_overrides[account.get_authenticated_user] = lambda: (
         auth_dependencies.AuthenticatedUser(id="user-1")
     )
@@ -492,24 +498,8 @@ def test_delete_account_uses_authenticated_user_id(monkeypatch: pytest.MonkeyPat
     assert calls == ["user-1"]
 
 
-def test_delete_account_rejects_delegated_oauth_session(monkeypatch: pytest.MonkeyPatch) -> None:
-    calls: list[str] = []
-
-    class FakeAccountSupabaseService:
-        def __init__(self, _settings: Settings) -> None:
-            return None
-
-        async def __aenter__(self) -> "FakeAccountSupabaseService":
-            return self
-
-        async def __aexit__(self, *_exc_info: object) -> None:
-            return None
-
-        async def delete_auth_user(self, user_id: str) -> None:
-            calls.append(user_id)
-
-    monkeypatch.setattr(account, "SupabaseService", FakeAccountSupabaseService)
-    app = app_main.create_app()
+def test_delete_account_rejects_delegated_oauth_session(account_delete_app) -> None:
+    app, calls = account_delete_app
     app.dependency_overrides[account.get_authenticated_user] = lambda: (
         auth_dependencies.AuthenticatedUser(
             id="user-1",

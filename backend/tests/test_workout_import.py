@@ -137,14 +137,17 @@ class FakeImportRepository:
         }
 
 
-@pytest.mark.asyncio
-async def test_invalid_workout_does_not_fail_valid_sibling(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.fixture
+def import_service(monkeypatch: pytest.MonkeyPatch) -> WorkoutImportService:
     FakeImportRepository.allowed = True
     FakeImportRepository.calls = []
     monkeypatch.setattr(import_module, "WorkoutImportRepository", FakeImportRepository)
-    service = WorkoutImportService(Settings(_env_file=None))
+    return WorkoutImportService(Settings(_env_file=None))
 
-    result = await service.import_workouts(
+
+@pytest.mark.asyncio
+async def test_invalid_workout_does_not_fail_valid_sibling(import_service: WorkoutImportService) -> None:
+    result = await import_service.import_workouts(
         AuthenticatedUser(id="user-1", client_id="client-1"),
         "tracker",
         [None, generic_workout()],
@@ -158,13 +161,8 @@ async def test_invalid_workout_does_not_fail_valid_sibling(monkeypatch: pytest.M
 
 
 @pytest.mark.asyncio
-async def test_dry_run_detects_duplicates_within_batch(monkeypatch: pytest.MonkeyPatch) -> None:
-    FakeImportRepository.allowed = True
-    FakeImportRepository.calls = []
-    monkeypatch.setattr(import_module, "WorkoutImportRepository", FakeImportRepository)
-    service = WorkoutImportService(Settings(_env_file=None))
-
-    result = await service.import_workouts(
+async def test_dry_run_detects_duplicates_within_batch(import_service: WorkoutImportService) -> None:
+    result = await import_service.import_workouts(
         AuthenticatedUser(id="user-1", client_id="client-1"),
         "tracker",
         [generic_workout(), generic_workout()],
@@ -178,15 +176,10 @@ async def test_dry_run_detects_duplicates_within_batch(monkeypatch: pytest.Monke
 
 @pytest.mark.asyncio
 async def test_oversized_batch_is_rejected_before_database_access(
-    monkeypatch: pytest.MonkeyPatch,
+    import_service: WorkoutImportService,
 ) -> None:
-    FakeImportRepository.allowed = True
-    FakeImportRepository.calls = []
-    monkeypatch.setattr(import_module, "WorkoutImportRepository", FakeImportRepository)
-    service = WorkoutImportService(Settings(_env_file=None))
-
     with pytest.raises(ValueError, match="exceeds"):
-        await service.import_workouts(
+        await import_service.import_workouts(
             AuthenticatedUser(id="user-1", client_id="client-1"),
             "tracker",
             [generic_workout(notes="x" * (MAX_IMPORT_REQUEST_BYTES + 1))],
@@ -197,13 +190,11 @@ async def test_oversized_batch_is_rejected_before_database_access(
 
 
 @pytest.mark.asyncio
-async def test_import_requires_explicit_client_permission(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_import_requires_explicit_client_permission(import_service: WorkoutImportService) -> None:
     FakeImportRepository.allowed = False
-    monkeypatch.setattr(import_module, "WorkoutImportRepository", FakeImportRepository)
-    service = WorkoutImportService(Settings(_env_file=None))
 
     with pytest.raises(PermissionError, match="disabled"):
-        await service.import_workouts(
+        await import_service.import_workouts(
             AuthenticatedUser(id="user-1", client_id="client-1"),
             "tracker",
             [generic_workout()],

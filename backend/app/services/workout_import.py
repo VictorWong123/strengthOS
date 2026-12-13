@@ -59,10 +59,9 @@ class WorkoutImportService:
                     "Workout import access is disabled for this connected AI app. "
                     "Enable it in StrengthOS Profile settings."
                 )
-            results = []
             accepted_workouts: list[NormalizedWorkout] = []
-            for payload in workouts:
-                result, accepted = await self._process_workout(
+            results = [
+                await self._process_workout(
                     repository,
                     user.id,
                     normalized_source,
@@ -70,9 +69,8 @@ class WorkoutImportService:
                     accepted_workouts,
                     dry_run=dry_run,
                 )
-                results.append(result)
-                if accepted is not None:
-                    accepted_workouts.append(accepted)
+                for payload in workouts
+            ]
         return summarize_import_results(normalized_source, dry_run, results).model_dump(mode="json")
 
     async def _process_workout(
@@ -84,7 +82,7 @@ class WorkoutImportService:
         accepted_workouts: list[NormalizedWorkout],
         *,
         dry_run: bool,
-    ) -> tuple[ImportWorkoutResult, NormalizedWorkout | None]:
+    ) -> ImportWorkoutResult:
         """Process one workout so invalid siblings do not abort the batch."""
 
         external_id = (
@@ -102,19 +100,16 @@ class WorkoutImportService:
                 status=ImportStatus.FAILED,
                 reason=ImportReason.INVALID_WORKOUT,
                 message="Workout payload failed validation.",
-            ), None
+            )
         in_batch_result = classify_incoming_duplicate(normalized, accepted_workouts)
         if in_batch_result is not None:
-            return in_batch_result, None
+            return in_batch_result
         try:
             raw_result = await repository.import_workout(user_id, normalized, dry_run=dry_run)
             result = result_from_database(normalized, raw_result)
-            accepted = (
-                normalized
-                if result.status in {ImportStatus.IMPORTED, ImportStatus.WOULD_IMPORT}
-                else None
-            )
-            return result, accepted
+            if result.status in {ImportStatus.IMPORTED, ImportStatus.WOULD_IMPORT}:
+                accepted_workouts.append(normalized)
+            return result
         except (httpx.HTTPError, KeyError, TypeError, ValueError) as exc:
             return ImportWorkoutResult(
                 external_id=normalized.external_id,
@@ -122,7 +117,7 @@ class WorkoutImportService:
                 status=ImportStatus.FAILED,
                 reason=ImportReason.IMPORT_FAILED,
                 message=type(exc).__name__,
-            ), None
+            )
 
 
 def classify_incoming_duplicate(
@@ -217,14 +212,13 @@ def summarize_import_results(
     def count(status: ImportStatus) -> int:
         return sum(item.status is status for item in results)
 
-    duplicates = sum(item.status is ImportStatus.SKIPPED for item in results)
     return ImportBatchResult(
         source=source,
         dry_run=dry_run,
         received=len(results),
         imported=count(ImportStatus.IMPORTED),
         would_import=count(ImportStatus.WOULD_IMPORT),
-        duplicates_skipped=duplicates,
+        duplicates_skipped=count(ImportStatus.SKIPPED),
         conflicts_skipped=count(ImportStatus.CONFLICT),
         failed=count(ImportStatus.FAILED),
         exercises_imported=sum(item.exercises_imported for item in results),

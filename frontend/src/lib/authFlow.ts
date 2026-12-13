@@ -15,6 +15,7 @@ const AUTH_CREDENTIAL_PARAMETERS = [
   'token_type',
   'type',
 ] as const
+const AUTH_CALLBACK_PARAMETERS = [...AUTH_ERROR_PARAMETERS, ...AUTH_CREDENTIAL_PARAMETERS] as const
 
 type StoredReturnTo = {
   path: string
@@ -51,16 +52,11 @@ export function clearOAuthReturnTo(storage: Storage = window.sessionStorage): vo
 
 export function clearSensitiveAuthUrl(): void {
   const url = new URL(window.location.href)
-  for (const parameter of [...AUTH_ERROR_PARAMETERS, ...AUTH_CREDENTIAL_PARAMETERS]) url.searchParams.delete(parameter)
-  url.hash = ''
-  window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}`)
+  window.history.replaceState(window.history.state, '', scrubAuthParameters(url, { clearHash: true }))
 }
 
 export function authCallbackHasError(url = new URL(window.location.href)): boolean {
-  const hashParameters = hashSearchParameters(url)
-  return AUTH_ERROR_PARAMETERS.some(
-    (parameter) => url.searchParams.has(parameter) || hashParameters.has(parameter),
-  )
+  return hasAuthParameter(url, AUTH_ERROR_PARAMETERS)
 }
 
 export function loginCallbackNotice(url = new URL(window.location.href)): string | null {
@@ -68,10 +64,7 @@ export function loginCallbackNotice(url = new URL(window.location.href)): string
 
   const hashParameters = hashSearchParameters(url)
   if (hashParameters.get('type') === 'signup') return 'Email confirmed. Sign in with your password.'
-  const hasError = AUTH_ERROR_PARAMETERS.some(
-    (parameter) => url.searchParams.has(parameter) || hashParameters.has(parameter),
-  )
-  if (hasError) {
+  if (hasAuthParameter(url, AUTH_ERROR_PARAMETERS, hashParameters)) {
     const error = AUTH_ERROR_PARAMETERS.flatMap((parameter) => [
       url.searchParams.get(parameter) ?? '',
       hashParameters.get(parameter) ?? '',
@@ -80,9 +73,7 @@ export function loginCallbackNotice(url = new URL(window.location.href)): string
     return 'Google sign-in is unavailable. Use email and password or try again later.'
   }
   if (
-    AUTH_CREDENTIAL_PARAMETERS.some(
-      (parameter) => parameter !== 'code' && (url.searchParams.has(parameter) || hashParameters.has(parameter)),
-    )
+    hasAuthParameter(url, AUTH_CREDENTIAL_PARAMETERS.filter((parameter) => parameter !== 'code'), hashParameters)
   ) {
     return 'This sign-in link is invalid or expired. Request a new link and try again.'
   }
@@ -91,21 +82,29 @@ export function loginCallbackNotice(url = new URL(window.location.href)): string
 
 export function clearLoginCallbackNotice(): void {
   const url = new URL(window.location.href)
-  const hashParameters = hashSearchParameters(url)
-  for (const parameter of [...AUTH_ERROR_PARAMETERS, ...AUTH_CREDENTIAL_PARAMETERS, 'passwordUpdated']) {
-    url.searchParams.delete(parameter)
-  }
-  for (const parameter of [...AUTH_ERROR_PARAMETERS, ...AUTH_CREDENTIAL_PARAMETERS]) hashParameters.delete(parameter)
-  url.hash = hashParameters.size ? `#${hashParameters.toString()}` : ''
-  window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
+  window.history.replaceState(window.history.state, '', scrubAuthParameters(url, { queryOnly: ['passwordUpdated'] }))
 }
 
 export function loginHasAuthCallback(url = new URL(window.location.href)): boolean {
+  return hasAuthParameter(url, AUTH_CALLBACK_PARAMETERS)
+}
+
+export function scrubAuthParameters(
+  url: URL,
+  { queryOnly = [], clearHash = false }: { queryOnly?: readonly string[]; clearHash?: boolean } = {},
+): string {
   const hashParameters = hashSearchParameters(url)
-  return (
-    AUTH_CREDENTIAL_PARAMETERS.some((parameter) => url.searchParams.has(parameter) || hashParameters.has(parameter)) ||
-    authCallbackHasError(url)
-  )
+  for (const parameter of AUTH_CALLBACK_PARAMETERS) {
+    url.searchParams.delete(parameter)
+    hashParameters.delete(parameter)
+  }
+  for (const parameter of queryOnly) url.searchParams.delete(parameter)
+  url.hash = clearHash || !hashParameters.size ? '' : `#${hashParameters.toString()}`
+  return `${url.pathname}${url.search}${url.hash}`
+}
+
+function hasAuthParameter(url: URL, parameters: readonly string[], hash = hashSearchParameters(url)): boolean {
+  return parameters.some((parameter) => url.searchParams.has(parameter) || hash.has(parameter))
 }
 
 function hashSearchParameters(url: URL): URLSearchParams {

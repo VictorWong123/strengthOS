@@ -24,6 +24,7 @@ const {
   loginCallbackNotice,
   loginHasAuthCallback,
   rememberOAuthReturnTo,
+  scrubAuthParameters,
 } = await import(authFlowUrl)
 
 class MemoryStorage {
@@ -80,5 +81,17 @@ globalThis.window = {
 }
 clearLoginCallbackNotice()
 assert.equal(replacedPath, '/login?returnTo=%2Fprofile')
+
+assert.equal(
+  scrubAuthParameters(new URL('https://example.com/profile?code=secret&tab=history#access_token=secret&section=sets')),
+  '/profile?tab=history#section=sets',
+)
+assert.equal(
+  scrubAuthParameters(
+    new URL('https://example.com/auth/reset?code=secret#access_token=secret&section=sets'),
+    { clearHash: true },
+  ),
+  '/auth/reset',
+)
 
 console.log('auth flow tests passed')
