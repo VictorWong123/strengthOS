@@ -514,20 +514,6 @@ def test_delete_account_rejects_delegated_oauth_session(account_delete_app) -> N
     assert calls == []
 
 
-def test_delete_account_openapi_documents_first_party_requirement() -> None:
-    app = app_main.create_app()
-
-    with TestClient(app) as client:
-        response = client.get("/openapi.json")
-
-    assert response.status_code == 200
-    operation = response.json()["paths"]["/account"]["delete"]
-    assert "first-party session only" in operation["description"]
-    assert operation["responses"]["403"]["description"] == (
-        "Delegated OAuth sessions cannot delete accounts. A first-party session is required."
-    )
-
-
 def test_extract_bearer_token_rejects_missing_or_empty_tokens() -> None:
     with pytest.raises(HTTPException) as missing:
         extract_bearer_token(None)

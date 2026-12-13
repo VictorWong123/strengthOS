@@ -2,10 +2,16 @@ from pathlib import Path
 
 
 MIGRATIONS_DIR = Path(__file__).resolve().parents[2] / "supabase" / "migrations"
+FIRST_PARTY = "coalesce((select auth.jwt()) ? 'client_id', true) = false"
 
 
 def read_migration(filename: str) -> str:
     return (MIGRATIONS_DIR / filename).read_text(encoding="utf-8")
+
+
+def compact_sql(sql: str) -> str:
+    statements = " ".join(line.partition("--")[0] for line in sql.splitlines())
+    return " ".join(statements.split())
 
 
 MIGRATION_SQL = read_migration("202606180002_harden_workout_rls_constraints.sql")
@@ -45,58 +51,57 @@ def test_user_entered_workout_numbers_are_nonnegative() -> None:
         assert constraint in MIGRATION_SQL
 
 
-def test_profile_names_are_added_without_breaking_existing_display_names() -> None:
-    assert "add column if not exists first_name text" in TRAINING_FEATURES_MIGRATION_SQL
-    assert "add column if not exists last_name text" in TRAINING_FEATURES_MIGRATION_SQL
+def test_training_migration_leaves_display_name_untouched() -> None:
+    sql = compact_sql(TRAINING_FEATURES_MIGRATION_SQL)
+    profiles = sql.split("alter table public.profiles ")[1].split(";")[0]
+    assert "add column if not exists first_name text" in profiles
+    assert "add column if not exists last_name text" in profiles
+    assert "display_name" not in sql
 
 
-def test_workout_import_is_atomic_idempotent_and_service_only() -> None:
-    assert "pg_advisory_xact_lock" in WORKOUT_IMPORT_SQL
-    assert "unique (user_id, source, external_id)" in WORKOUT_IMPORT_SQL
-    assert "security invoker" in WORKOUT_IMPORT_SQL
-    assert "from public, anon, authenticated" in WORKOUT_IMPORT_SQL
-    assert "to service_role" in WORKOUT_IMPORT_SQL
+def test_import_rpc_locks_per_user_and_limits_execution_to_service_role() -> None:
+    sql = compact_sql(WORKOUT_IMPORT_SQL)
+    identities = sql.split("create table public.workout_import_identities (")[1].split(";")[0]
+    assert "unique (user_id, source, external_id)" in identities
+    function = sql.split("create or replace function public.import_workout(")[1].split("$$;")[0]
+    assert "security invoker" in function
+    assert "pg_advisory_xact_lock(hashtextextended(p_user_id::text, 0))" in function
+    rpc = "public.import_workout(uuid, text, text, text, jsonb, integer, boolean, integer)"
+    assert f"revoke all on function {rpc} from public, anon, authenticated;" in sql
+    assert f"grant execute on function {rpc} to service_role;" in sql
 
 
-def test_oauth_clients_cannot_grant_their_own_import_access() -> None:
-    assert "auth.jwt() ->> 'client_id') is null" in WORKOUT_IMPORT_SQL
-    assert "enable row level security" in WORKOUT_IMPORT_SQL
+def test_import_permissions_require_a_first_party_owner() -> None:
+    sql = compact_sql(WORKOUT_IMPORT_SQL)
+    assert "alter table public.mcp_import_permissions enable row level security;" in sql
+    owner = "(select auth.uid()) = user_id and (select auth.jwt() ->> 'client_id') is null"
+    scope = "on public.mcp_import_permissions for all to authenticated"
+    assert f"{scope} using ({owner}) with check ({owner});" in sql
 
 
-def test_delegated_oauth_tokens_are_restricted_from_direct_user_data_access() -> None:
-    protected_tables = [
-        "public.profiles",
-        "public.exercises",
-        "public.exercise_aliases",
-        "public.workouts",
-        "public.workout_exercises",
-        "public.workout_sets",
-        "public.routines",
-        "public.routine_exercises",
-        "public.exercise_cues",
-        "public.body_measurements",
-        "public.progress_photos",
-        "public.workout_operations",
-        "public.workout_import_identities",
-        "public.exercise_import_identities",
-        "public.workout_import_metadata",
-        "public.mcp_import_permissions",
-    ]
-
+def test_first_party_policy_guards_reads_and_writes_on_each_table() -> None:
+    protected_tables = """
+        profiles body_measurements progress_photos
+        exercises exercise_aliases exercise_cues routines routine_exercises
+        workouts workout_exercises workout_sets workout_operations
+        workout_import_identities exercise_import_identities workout_import_metadata
+        mcp_import_permissions
+    """.split()
+    sql = compact_sql(OAUTH_DATA_ACCESS_SQL)
     for table in protected_tables:
-        assert f"on {table} as restrictive for all to authenticated" in OAUTH_DATA_ACCESS_SQL
-    assert OAUTH_DATA_ACCESS_SQL.count("(select auth.jwt()) ? 'client_id'") == 34
-    assert "force row level security" not in OAUTH_DATA_ACCESS_SQL
+        scope = f"on public.{table} as restrictive for all to authenticated"
+        assert f"{scope} using ({FIRST_PARTY}) with check ({FIRST_PARTY});" in sql
+    assert "force row level security" not in sql
 
 
 def test_progress_photo_object_restriction_does_not_change_other_buckets() -> None:
     policy_start = OAUTH_DATA_ACCESS_SQL.index(
         'create policy "First-party sessions access progress photo objects"'
     )
-    policy_sql = OAUTH_DATA_ACCESS_SQL[policy_start:]
-
-    assert "on storage.objects as restrictive for all to authenticated" in policy_sql
-    assert policy_sql.count("bucket_id <> 'progress-photos'") == 2
+    policy_sql = compact_sql(OAUTH_DATA_ACCESS_SQL[policy_start:])
+    scope = "on storage.objects as restrictive for all to authenticated"
+    guard = f"bucket_id <> 'progress-photos' or {FIRST_PARTY}"
+    assert f"{scope} using ( {guard} ) with check ( {guard} );" in policy_sql
     assert "grant " not in policy_sql
     assert "revoke " not in policy_sql
 

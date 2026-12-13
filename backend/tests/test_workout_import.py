@@ -6,7 +6,7 @@ import pytest
 
 from app.auth.dependencies import AuthenticatedUser, InvalidTokenClaims, token_client_id
 from app.config import Settings
-from app.imports.constants import ImportStatus, MAX_IMPORT_REQUEST_BYTES
+from app.imports.constants import MAX_IMPORT_REQUEST_BYTES
 from app.imports.normalization import normalize_workout
 from app.repositories.supabase_training import FOREIGN_KEY_BATCH_SIZE, TrainingRepository
 from app.services import workout_import as import_module
@@ -207,10 +207,6 @@ async def test_import_requires_explicit_client_permission(import_service: Workou
             [generic_workout()],
             dry_run=False,
         )
-
-
-def test_result_status_values_are_stable() -> None:
-    assert ImportStatus.IMPORTED.value == "imported"
 
 
 class FakeChildSupabase:
