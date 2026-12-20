@@ -27,6 +27,11 @@
     -webkit-overflow-scrolling: touch;
   }
 
+  /* Keep the page locked only while at least one modal is mounted. */
+  body:has([aria-modal='true']) {
+    overflow: hidden;
+  }
+
   button,
   input,
   select,

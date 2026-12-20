@@ -300,7 +300,13 @@ function SessionApp({ session }: { session: Session }) {
   }, [exerciseById, sets, weeklyCompletedWorkouts, workoutExercises])
 
   useEffect(() => {
-    const onPopState = () => setPathname(window.location.pathname)
+    const onPopState = () => {
+      setPickerMode(null)
+      setSelectedExercise(null)
+      setSelectedRoutineId(null)
+      setRoutineToDelete(null)
+      setPathname(window.location.pathname)
+    }
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
   }, [])
@@ -336,6 +342,8 @@ function SessionApp({ session }: { session: Session }) {
       return
     }
 
+    if (route.name === 'routine-edit' && (isInitialLoading || loadError)) return
+
     const sourceKey = route.name === 'routine-new' ? 'new' : route.routineId
     if (routineDraft?.sourceKey === sourceKey) return
 
@@ -357,7 +365,7 @@ function SessionApp({ session }: { session: Session }) {
         exerciseById,
       }),
     )
-  }, [exerciseById, pendingRoutineExercises, route, routineById, routineDraft?.sourceKey, routineExercisesByRoutineId])
+  }, [exerciseById, isInitialLoading, loadError, pendingRoutineExercises, route, routineById, routineDraft?.sourceKey, routineExercisesByRoutineId])
 
   async function loadData(showLoading: boolean) {
     if (showLoading) setIsInitialLoading(true)
@@ -498,6 +506,7 @@ function SessionApp({ session }: { session: Session }) {
 
   const navigate = useCallback((nextPath: string) => {
     if (nextPath === pathname) return
+    if (nextPath === '/routines/new') setRoutineDraft(null)
     window.history.pushState({}, '', nextPath)
     setPathname(nextPath)
     window.scrollTo({ top: 0, behavior: 'auto' })
@@ -616,11 +625,12 @@ function SessionApp({ session }: { session: Session }) {
 
   async function addSet(workoutExerciseId: string, exerciseId?: string) {
     const currentSets = setsByWorkoutExerciseId.get(workoutExerciseId) ?? []
-    const setOrder = currentSets.length
+    const sortedCurrentSets = [...currentSets].sort((left, right) => left.set_order - right.set_order)
+    const setOrder = (sortedCurrentSets.at(-1)?.set_order ?? -1) + 1
     const workoutExercise = workoutExercises.find((item) => item.id === workoutExerciseId)
     const resolvedExerciseId = exerciseId ?? workoutExercise?.exercise_id
-    const historicalDefault = resolvedExerciseId ? previousSetsByExerciseId.get(resolvedExerciseId)?.[setOrder] ?? null : null
-    const currentWorkoutDefault = currentSets[setOrder - 1] ?? null
+    const historicalDefault = resolvedExerciseId ? previousSetsByExerciseId.get(resolvedExerciseId)?.[currentSets.length] ?? null : null
+    const currentWorkoutDefault = sortedCurrentSets.at(-1) ?? null
     const defaultSet = historicalDefault ?? currentWorkoutDefault
     const { data, error } = await supabase
       .from('workout_sets')
@@ -940,6 +950,14 @@ function SessionApp({ session }: { session: Session }) {
     }
     setIsSavingRoutine(false)
     setStatus({ tone: 'success', message: createdRoutine ? 'Routine created.' : 'Routine updated.' })
+    setRoutineDraft(null)
+    navigate('/workout')
+  }
+
+  function discardRoutineDraft() {
+    setRoutineDraft(null)
+    setPendingRoutineExercises([])
+    setRoutineValidationError('')
     navigate('/workout')
   }
 
@@ -1071,7 +1089,6 @@ function SessionApp({ session }: { session: Session }) {
     }
 
     setPendingRoutineExercises([exercise])
-    setRoutineDraft(null)
     navigate('/routines/new')
   }
 
@@ -1083,6 +1100,7 @@ function SessionApp({ session }: { session: Session }) {
           onClick={() => {
             addToRoutineFlow(exercise)
             setSelectedExercise(null)
+            setPickerMode(null)
           }}
         >
           Add to Routine
@@ -1186,12 +1204,12 @@ function SessionApp({ session }: { session: Session }) {
             draft={routineDraft}
             validationError={routineValidationError}
             isSaving={isSavingRoutine}
-            onBack={() => navigate('/workout')}
+            onBack={discardRoutineDraft}
             onNameChange={(value) => setRoutineDraft((current) => (current ? { ...current, name: value } : current))}
             onNotesChange={(value) => setRoutineDraft((current) => (current ? { ...current, notes: value } : current))}
             onAddExercise={openRoutinePicker}
             onSave={() => void saveRoutine()}
-            onCancel={() => navigate('/workout')}
+            onCancel={discardRoutineDraft}
             onRemoveExercise={removeRoutineExercise}
             onMoveExercise={moveRoutineExercise}
             onExerciseFieldChange={updateRoutineExerciseField}

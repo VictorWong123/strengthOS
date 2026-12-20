@@ -1,4 +1,4 @@
-// Shared focus-lock and body-scroll behavior for modal overlays.
+// Shared focus and keyboard behavior for modal overlays.
 import { useEffect, useRef } from 'react'
 
 const OVERLAY_FOCUSABLE = [
@@ -15,9 +15,6 @@ export function useOverlayBehavior(open: boolean, onClose: () => void) {
 
   useEffect(() => {
     if (!open) return
-
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
 
     const container = containerRef.current
     const focusable = container?.querySelector<HTMLElement>(OVERLAY_FOCUSABLE)
@@ -55,7 +52,6 @@ export function useOverlayBehavior(open: boolean, onClose: () => void) {
 
     window.addEventListener('keydown', handleKeyDown)
     return () => {
-      document.body.style.overflow = previousOverflow
       window.removeEventListener('keydown', handleKeyDown)
     }
   }, [open, onClose])

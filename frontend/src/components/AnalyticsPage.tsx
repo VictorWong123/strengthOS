@@ -3,8 +3,10 @@ import { Activity, BarChart3 } from 'lucide-react'
 import { MaxWeightProgressChart } from './charts/MaxWeightProgressChart'
 import { VolumeProgressChart } from './charts/VolumeProgressChart'
 import { WorkoutHeatmap } from './charts/WorkoutHeatmap'
+import { AnalyticsOverview } from './AnalyticsOverview'
 import type { ExerciseSession } from './charts/types'
 import { MetricCard, Select, SurfaceCard } from './ui'
+import { buildAnalyticsSummary } from '../lib/analyticsSummary'
 import type { Exercise, Workout, WorkoutExercise, WorkoutSet } from '../lib/types'
 
 type AnalyticsPageProps = {
@@ -16,6 +18,7 @@ type AnalyticsPageProps = {
 
 export function AnalyticsPage({ exercises, workouts, workoutExercises, sets }: AnalyticsPageProps) {
   const [selectedExerciseId, setSelectedExerciseId] = useState('')
+  const [insightsPeriodDays, setInsightsPeriodDays] = useState<number | null>(30)
 
   const exerciseById = useMemo(() => new Map(exercises.map((exercise) => [exercise.id, exercise])), [exercises])
   const workoutById = useMemo(() => new Map(workouts.map((workout) => [workout.id, workout])), [workouts])
@@ -24,6 +27,10 @@ export function AnalyticsPage({ exercises, workouts, workoutExercises, sets }: A
   const workoutDates = useMemo(
     () => workouts.map((workout) => workout.completed_at ?? workout.started_at).filter(Boolean),
     [workouts],
+  )
+  const insights = useMemo(
+    () => buildAnalyticsSummary({ exercises, workouts, workoutExercises, sets }, insightsPeriodDays),
+    [exercises, insightsPeriodDays, sets, workouts, workoutExercises],
   )
 
   const exercisesWithHistory = useMemo(() => {
@@ -79,6 +86,12 @@ export function AnalyticsPage({ exercises, workouts, workoutExercises, sets }: A
   return (
     <div className="space-y-6">
       <WorkoutHeatmap dates={workoutDates} />
+      <AnalyticsOverview
+        periodDays={insightsPeriodDays}
+        personalRecords={insights.personalRecords}
+        muscleGroups={insights.muscleGroups}
+        onPeriodChange={setInsightsPeriodDays}
+      />
 
       <SurfaceCard className="space-y-4">
         <div className="flex items-start justify-between gap-3">

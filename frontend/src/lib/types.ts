@@ -27,6 +27,11 @@ export type Workout = {
   notes: string | null
 }
 
+export type ExerciseRecord = {
+  maxWeight: number
+  volume: number
+}
+
 export type WorkoutExercise = {
   id: string
   workout_id: string

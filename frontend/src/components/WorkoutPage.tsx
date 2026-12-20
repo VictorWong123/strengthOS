@@ -1,4 +1,4 @@
-import { AlertTriangle, ChevronDown, ClipboardPlus, FolderPlus, ListRestart, RefreshCw, Search, Settings2 } from 'lucide-react'
+import { AlertTriangle, ClipboardPlus, FolderPlus, ListRestart, RefreshCw, Search, Settings2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { MouseEvent, PointerEvent, ReactNode } from 'react'
 import type { Routine } from '../lib/types'
@@ -86,7 +86,7 @@ export function WorkoutPage({
     if ((event.target as HTMLElement).closest('[data-routine-drag-ignore]')) return
 
     clearHoldTimer()
-    event.currentTarget.setPointerCapture(event.pointerId)
+    ;(event.target as Element).setPointerCapture(event.pointerId)
     dragRef.current = {
       id: routineId,
       pointerId: event.pointerId,
@@ -162,12 +162,7 @@ export function WorkoutPage({
   return (
     <div className="space-y-6">
       <MobileHeader
-        title={
-          <button type="button" className="flex items-center gap-2 text-left">
-            <h1 className="text-4xl font-bold tracking-tight">Workout</h1>
-            <ChevronDown className="mt-1 h-5 w-5 text-text-secondary" aria-hidden="true" />
-          </button>
-        }
+        title={<h1 className="text-4xl font-bold tracking-tight">Workout</h1>}
         rightAction={
           <IconButton aria-label="Workout settings" onClick={() => onNavigate('/profile')}>
             <Settings2 className="h-5 w-5" aria-hidden="true" />

@@ -1,14 +1,29 @@
-import { useMemo } from 'react'
-import { BarChart3 } from 'lucide-react'
-import { SurfaceCard, cn } from '../ui'
-
-const DAY_MS = 24 * 60 * 60 * 1000
-const HEATMAP_WEEKS = 52
+import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { buildWorkoutHeatmap } from '../../lib/workoutHeatmap'
+import { IconButton, SurfaceCard, cn } from '../ui'
 
 export function WorkoutHeatmap({ dates }: { dates: string[] }) {
-  const cells = useMemo(() => buildHeatmapCells(dates), [dates])
-  const totalWorkouts = dates.length
-  const activeDays = cells.filter((cell) => cell.count > 0).length
+  const { months, workouts } = useMemo(() => buildWorkoutHeatmap(dates), [dates])
+  const [selectedDay, setSelectedDay] = useState<number>()
+  const days = months.flatMap((month) => month.days).reverse()
+  const selected = days.find((day) => day.key === selectedDay)
+    ?? days.find((day) => day.count > 0) ?? days[0]
+  const group = useId()
+  const scroller = useRef<HTMLDivElement>(null)
+
+  const [atStart, setAtStart] = useState(false)
+  const [atEnd, setAtEnd] = useState(true)
+
+  function page(direction: number) {
+    const container = scroller.current
+    if (container) container.scrollBy({ left: direction * container.clientWidth * 0.85, behavior: 'smooth' })
+  }
+
+  useLayoutEffect(() => {
+    const container = scroller.current
+    if (container) container.scrollLeft = container.scrollWidth
+  }, [])
 
   return (
     <SurfaceCard className="space-y-4">
@@ -16,63 +31,83 @@ export function WorkoutHeatmap({ dates }: { dates: string[] }) {
         <div>
           <h2 className="text-xl font-semibold">Workout Heatmap</h2>
           <p className="mt-1 text-sm text-text-secondary">
-            {totalWorkouts} workouts on {activeDays} days
+            {workouts} workout{workouts === 1 ? '' : 's'} done
           </p>
         </div>
-        <BarChart3 className="mt-1 h-5 w-5 text-accent-done" aria-hidden="true" />
+        <div className="hidden gap-1 sm:flex">
+          <IconButton aria-label="Earlier months" disabled={atStart} onClick={() => page(-1)}>
+            <ChevronLeft size={18} />
+          </IconButton>
+          <IconButton aria-label="Later months" disabled={atEnd} onClick={() => page(1)}>
+            <ChevronRight size={18} />
+          </IconButton>
+        </div>
       </div>
-      <div className="overflow-x-auto pb-1">
-        <div className="grid min-w-[728px] grid-flow-col grid-rows-7 gap-1">
-          {cells.map((cell) => (
-            <div
-              key={cell.key}
-              className={cn('h-3 w-3 rounded-[3px]', heatmapColor(cell.count))}
-              title={`${cell.label}: ${cell.count} workout${cell.count === 1 ? '' : 's'}`}
-              aria-label={`${cell.label}: ${cell.count} workout${cell.count === 1 ? '' : 's'}`}
-            />
+      <div className="flex gap-2 text-xs">
+        <div className="pt-6 text-text-secondary" aria-hidden="true">
+          {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
+            <div key={day} className="h-6 leading-6">{day}</div>
+          ))}
+        </div>
+        <div
+          ref={scroller}
+          role="radiogroup"
+          aria-label="Workout date"
+          className="flex gap-4 overflow-x-auto pb-1"
+          onScroll={({ currentTarget }) => {
+            setAtStart(currentTarget.scrollLeft <= 1)
+            setAtEnd(currentTarget.scrollLeft + currentTarget.clientWidth >= currentTarget.scrollWidth - 1)
+          }}
+        >
+          {months.map((month) => (
+            <div key={month.label} className="shrink-0">
+              <h3 className="sticky left-0 h-6 w-fit whitespace-nowrap font-medium">{month.label}</h3>
+              <div className="grid grid-flow-col auto-cols-[24px] grid-rows-7">
+                {month.days.map((day, index) => {
+                  const description = describeDay(day)
+                  return (
+                    <label
+                      key={day.key}
+                      style={index === 0 ? { gridRowStart: month.startRow } : undefined}
+                      className="relative grid h-6 w-6 cursor-pointer place-items-center"
+                      title={description}
+                      onPointerEnter={(event) => {
+                        if (event.pointerType === 'mouse') setSelectedDay(day.key)
+                      }}
+                    >
+                      <input
+                        type="radio"
+                        name={group}
+                        aria-label={description}
+                        checked={selected.key === day.key}
+                        onChange={() => setSelectedDay(day.key)}
+                        className="peer sr-only"
+                      />
+                      <span className={cn(
+                        'h-4 w-4 rounded-[4px] peer-checked:ring-1 peer-checked:ring-white peer-checked:ring-offset-2 peer-checked:ring-offset-surface-card peer-focus-visible:ring-2',
+                        heatmapColor(day.count),
+                      )} />
+                    </label>
+                  )
+                })}
+              </div>
+            </div>
           ))}
         </div>
       </div>
+      <p aria-live="polite" className="text-sm">{describeDay(selected)}</p>
     </SurfaceCard>
   )
 }
 
-function buildHeatmapCells(dates: string[]) {
-  const countByDate = new Map<string, number>()
-  for (const date of dates) {
-    const key = dateKey(new Date(date))
-    countByDate.set(key, (countByDate.get(key) ?? 0) + 1)
-  }
-
-  const today = startOfDay(new Date())
-  const end = new Date(today)
-  end.setDate(today.getDate() + (6 - today.getDay()))
-  const start = new Date(end.getTime() - (HEATMAP_WEEKS * 7 - 1) * DAY_MS)
-
-  return Array.from({ length: HEATMAP_WEEKS * 7 }, (_, index) => {
-    const date = new Date(start.getTime() + index * DAY_MS)
-    const key = dateKey(date)
-    return {
-      key,
-      count: countByDate.get(key) ?? 0,
-      label: date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }),
-    }
-  })
-}
-
-function startOfDay(date: Date) {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate())
-}
-
-function dateKey(date: Date) {
-  const localDate = startOfDay(date)
-  return `${localDate.getFullYear()}-${String(localDate.getMonth() + 1).padStart(2, '0')}-${String(localDate.getDate()).padStart(2, '0')}`
+function describeDay({ label, count }: { label: string; count: number }) {
+  return `${label} · ${count} workout${count === 1 ? '' : 's'}`
 }
 
 function heatmapColor(count: number) {
   if (count <= 0) return 'bg-white/10'
-  if (count === 1) return 'bg-emerald-900'
-  if (count === 2) return 'bg-emerald-700'
-  if (count === 3) return 'bg-emerald-500'
-  return 'bg-emerald-300'
+  if (count === 1) return 'bg-emerald-600'
+  if (count === 2) return 'bg-emerald-500'
+  if (count === 3) return 'bg-emerald-400'
+  return 'bg-emerald-200'
 }

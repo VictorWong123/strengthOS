@@ -1,12 +1,7 @@
 import type { ReactNode } from 'react'
-import type { Exercise, Workout, WorkoutExercise, WorkoutSet } from '../lib/types'
+import type { Exercise, ExerciseRecord, Workout, WorkoutExercise, WorkoutSet } from '../lib/types'
 import { WorkoutLogger } from './WorkoutLogger'
 import { MobileHeader } from './ui'
-
-type ExerciseRecord = {
-  maxWeight: number
-  volume: number
-}
 
 type ActiveWorkoutPageProps = {
   banners: ReactNode
