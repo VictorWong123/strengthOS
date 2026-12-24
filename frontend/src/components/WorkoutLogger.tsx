@@ -78,7 +78,7 @@ export function WorkoutLogger({
       <EmptyState
         title="No active workout"
         description="Start an empty workout or begin one from a saved routine."
-        action={<PrimaryButton onClick={onCreateWorkout}>Start Empty Workout</PrimaryButton>}
+        action={<PrimaryButton onClick={onCreateWorkout}>Start empty workout</PrimaryButton>}
       />
     )
   }
@@ -118,7 +118,7 @@ export function WorkoutLogger({
           <EmptyState
             title="Add your first exercise"
             description="Use the exercise library to build the workout."
-            action={<PrimaryButton onClick={onOpenExercisePicker}>Browse Exercises</PrimaryButton>}
+            action={<PrimaryButton onClick={onOpenExercisePicker}>Browse exercises</PrimaryButton>}
           />
         )}
       </div>
@@ -152,7 +152,7 @@ export function WorkoutLogger({
         footer={
           <div className="flex gap-3">
             <SecondaryButton className="flex-1" onClick={() => setIsDiscardConfirmOpen(false)}>
-              Keep Editing
+              Keep editing
             </SecondaryButton>
             <PrimaryButton className="flex-1 bg-accent-danger active:bg-red-800" onClick={onDiscardWorkout}>
               Discard

@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react'
 
 type MobileHeaderProps = {
-  title: ReactNode
+  title: string
   leftAction?: ReactNode
   rightAction?: ReactNode
 }

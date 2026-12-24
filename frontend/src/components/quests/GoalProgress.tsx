@@ -15,7 +15,7 @@ export function GoalProgress({ cadence, period, timezone, onFindWorkout }: Progr
   return (
     <section className="space-y-3 py-5 first:pt-1 last:pb-2">
       <div className="flex flex-wrap items-center justify-between gap-x-2">
-        <h4 className="text-lg font-semibold tracking-tight">{cadence === 'weekly' ? 'This week' : 'This month'}</h4>
+        <h3 className="text-lg font-semibold tracking-tight">{cadence === 'weekly' ? 'This week' : 'This month'}</h3>
         <span className="text-sm text-text-secondary">{periodDates(period, timezone)}</span>
       </div>
       {period.goals.map((goal) => {

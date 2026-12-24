@@ -1,7 +1,7 @@
 // Shared form for new and saved routines, including validation and focus management.
 import { useId, useState, type FormEvent } from 'react'
 import type { RoutineDraft } from '../../lib/routineDraft'
-import { Field, FixedBottomActions, Input, PrimaryButton, SecondaryButton, Textarea, TextButton, cn } from '../ui'
+import { Field, FixedBottomActions, Input, PrimaryButton, SecondaryButton, SectionHeader, Textarea, TextButton, cn } from '../ui'
 import { RoutineExerciseCard, type RoutineExerciseActions } from './RoutineExerciseCard'
 
 export type RoutineEditorProps = RoutineExerciseActions & {
@@ -72,7 +72,7 @@ export function RoutineEditor({
 
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-xl font-semibold tracking-tight">Exercises</h2>
+          <SectionHeader>Exercises</SectionHeader>
           <TextButton name="addExercise" onClick={onAddExercise}>Add exercise</TextButton>
         </div>
         {hasExercises ? (

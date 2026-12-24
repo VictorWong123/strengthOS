@@ -1,24 +1,19 @@
-// Section title row with optional count, subtitle, and action.
-import type { ReactNode } from 'react'
+// Section headings share one type scale and spacing for supporting text.
+import type { ComponentProps, ReactNode } from 'react'
+import { cn } from './utils'
 
-type SectionHeaderProps = {
-  title: string
-  count?: number
-  subtitle?: string
-  action?: ReactNode
+type SectionHeaderProps = ComponentProps<'h2'> & {
+  subtitle?: ReactNode
 }
 
-export function SectionHeader({ title, count, subtitle, action }: SectionHeaderProps) {
+export function SectionHeader({ children, subtitle, className, ...props }: SectionHeaderProps) {
+  const heading = <h2 className={cn('text-xl font-semibold tracking-tight', className)} {...props}>{children}</h2>
+  if (subtitle == null) return heading
+
   return (
-    <div className="flex items-center justify-between gap-3">
-      <div>
-        <h2 className="text-xl font-semibold tracking-tight">
-          {title}
-          {typeof count === 'number' ? <span className="ml-2 text-base text-text-muted">{count}</span> : null}
-        </h2>
-        {subtitle ? <p className="mt-1 text-sm text-text-secondary">{subtitle}</p> : null}
-      </div>
-      {action ? <div className="shrink-0">{action}</div> : null}
+    <div className="min-w-0">
+      {heading}
+      <p className="mt-1 break-words text-sm text-text-secondary">{subtitle}</p>
     </div>
   )
 }

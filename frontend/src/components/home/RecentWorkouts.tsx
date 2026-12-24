@@ -5,7 +5,7 @@ import type { reviewQuest } from '../../lib/quests'
 import type { Workout, WorkoutExercise } from '../../lib/types'
 import { buildWorkoutPreview, workoutDateMs, type WorkoutIndex } from '../../lib/workoutSummary'
 import { Points } from '../quests/Points'
-import { BottomSheet } from '../ui'
+import { BottomSheet, SectionHeader } from '../ui'
 import { WorkoutDetails } from './WorkoutDetails'
 
 type RecentWorkoutsProps = WorkoutIndex & {
@@ -36,9 +36,9 @@ export function RecentWorkouts({
   return (
     <>
       <section className="border-t border-app-border pt-5">
-        <h2 ref={headingRef} tabIndex={-1} className="scroll-mt-[calc(76px+env(safe-area-inset-top))] text-xl font-semibold tracking-tight">
+        <SectionHeader ref={headingRef} tabIndex={-1} className="scroll-mt-[calc(76px+env(safe-area-inset-top))]">
           Recent workouts
-        </h2>
+        </SectionHeader>
         {workouts.length ? (
           <div className="mt-1 divide-y divide-app-border">
             {workouts.map((workout) => (
@@ -105,10 +105,10 @@ function RecentWorkoutRow({
     >
       <span className="min-w-0 flex-1">
         <span className="flex items-center justify-between gap-2">
-          <span className="truncate font-semibold">{workout.name || 'Workout'}</span>
+          <span className="item-title truncate">{workout.name || 'Workout'}</span>
           {reviewed ? <span className="text-xs font-medium text-accent-done">Reviewed</span> : null}
         </span>
-        <span className="mt-0.5 block text-[13px] text-text-secondary">
+        <span className="mt-0.5 block text-sm text-text-secondary">
           {formatWorkoutDate(workout)} · {count} {count === 1 ? 'exercise' : 'exercises'}
         </span>
         <span className="mt-1 line-clamp-2 text-pretty text-sm text-text-secondary">{summary}</span>

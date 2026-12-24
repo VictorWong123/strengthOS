@@ -2,7 +2,7 @@
 import { useRef, useState, type PointerEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../../lib/supabase'
-import { PrimaryButton, SurfaceCard, type StatusMessage } from '../ui'
+import { PrimaryButton, SectionHeader, SurfaceCard, type StatusMessage } from '../ui'
 
 const apiUrl = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '')
 const CONFIRM_THRESHOLD = 0.98
@@ -87,10 +87,9 @@ export function DeleteAccountCard({ session, onStatus }: DeleteAccountCardProps)
 
   return (
     <SurfaceCard className="space-y-4 border border-accent-danger/20">
-      <div>
-        <h2 className="text-xl font-semibold text-accent-danger">Delete account</h2>
-        <p className="mt-1 text-sm text-text-secondary">This permanently removes your account and workout data.</p>
-      </div>
+      <SectionHeader className="text-accent-danger" subtitle="This permanently removes your account and workout data.">
+        Delete account
+      </SectionHeader>
       <div
         ref={deleteSliderRef}
         role="slider"

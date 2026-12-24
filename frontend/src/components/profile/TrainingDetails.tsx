@@ -1,7 +1,7 @@
 // Optional measurements and preferences, followed by the shared profile save action.
 import type { ProfileDraft } from '../../lib/profile'
 import type { Gender } from '../../lib/quests'
-import { Field, Input, PrimaryButton, Select, Textarea } from '../ui'
+import { Field, Input, PrimaryButton, SectionHeader, Select, Textarea } from '../ui'
 
 type TrainingDetailsProps = {
   draft: ProfileDraft
@@ -15,7 +15,7 @@ export function TrainingDetails({ draft, isLoading, isSaving, onChange, onSave }
   return (
     <section className="space-y-4 border-t border-app-border pt-5">
       <div className="flex items-baseline justify-between">
-        <h2 className="text-xl font-semibold tracking-tight">Training details</h2>
+        <SectionHeader>Training details</SectionHeader>
         <span className="text-sm text-text-secondary">Optional</span>
       </div>
       <div className="grid grid-cols-2 gap-3">

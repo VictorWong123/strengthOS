@@ -32,7 +32,7 @@ export function QuestButton({ state, open, setOpen, onFindWorkout }: QuestButton
           {completed}/{total}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[17px] font-semibold">Quests</span>
+          <span className="item-title block">Quests</span>
           <span className="block text-sm font-normal text-text-secondary">{hint}</span>
         </span>
         <ChevronRight className="shrink-0 text-accent-blue" size={20} aria-hidden="true" />

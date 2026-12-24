@@ -28,15 +28,15 @@ export function WorkoutDetails({ blocks, setsByWorkoutExerciseId, exerciseById }
         <MetricCard label="Volume" value={`${formatNumber(totalVolume)} lb`} />
       </div>
       <div className="divide-y divide-app-border border-t border-app-border">
-        {details.map((detail, index) => (
-          <div key={`${detail.exercise?.id ?? 'unknown'}-${index}`} className="py-4">
-            <h3 className="truncate font-semibold">{detail.exercise?.name ?? 'Unknown exercise'}</h3>
+        {details.map((detail) => (
+          <div key={detail.id} className="py-4">
+            <h3 className="item-title truncate">{detail.exercise?.name ?? 'Unknown exercise'}</h3>
             {detail.exercise?.equipment ? <p className="mt-1 text-xs text-text-muted">{detail.exercise.equipment}</p> : null}
             <div className="mt-3 space-y-2">
               {detail.sets.length ? (
-                detail.sets.map((set) => (
+                detail.sets.map((set, index) => (
                   <div key={set.id} className="grid grid-cols-[48px_1fr] gap-2 text-sm">
-                    <span className="text-text-muted">Set {set.set_order}</span>
+                    <span className="text-text-muted">Set {index + 1}</span>
                     <span className="text-text-secondary">{formatWorkoutSet(set)}</span>
                   </div>
                 ))

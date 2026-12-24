@@ -7,7 +7,7 @@ import { WeeklyStats } from './home/WeeklyStats'
 import { HomeAvatar } from './quests/HomeAvatar'
 import { Points } from './quests/Points'
 import type { Quests } from './quests/useQuests'
-import { MobileHeader, Wordmark } from './ui'
+import { MobileHeader } from './ui'
 
 type HomePageProps = WorkoutIndex & {
   banners: ReactNode
@@ -41,10 +41,7 @@ export function HomePage({
 
   return (
     <div className="flex flex-col gap-4">
-      <MobileHeader
-        title={<><span className="sr-only">Home · </span><Wordmark /></>}
-        rightAction={quests.data && <Points value={quests.data.balance} />}
-      />
+      <MobileHeader title="Home" rightAction={quests.data && <Points value={quests.data.balance} />} />
       {banners}
       <HomeAvatar
         quests={quests}

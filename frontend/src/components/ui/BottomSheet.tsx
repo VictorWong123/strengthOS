@@ -1,5 +1,6 @@
 // Bottom-docked modal sheet for mobile-first secondary flows.
 import { useId, type ReactNode } from 'react'
+import { SectionHeader } from './SectionHeader'
 import { TextButton } from './TextButton'
 import { useOverlayBehavior } from './overlayBehavior'
 import { cn } from './utils'
@@ -48,9 +49,7 @@ export function BottomSheet({
         >
           <div className="flex shrink-0 items-center justify-between gap-3 px-5 pb-4 pt-5">
             <div className="min-w-0 break-words">
-              <h3 id={titleId} className="text-xl font-semibold tracking-tight">
-                {title}
-              </h3>
+              <SectionHeader id={titleId}>{title}</SectionHeader>
               {description ? (
                 <p id={descriptionId} className="mt-1 text-sm text-text-secondary">
                   {description}

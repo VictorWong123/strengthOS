@@ -60,6 +60,10 @@
 }
 
 @layer components {
+  .item-title {
+    @apply text-[17px] font-semibold;
+  }
+
   .touch-target {
     @apply min-h-11 min-w-11;
   }

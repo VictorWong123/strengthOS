@@ -9,7 +9,7 @@ import { MaxWeightProgressChart } from './charts/MaxWeightProgressChart'
 import type { ExerciseSession } from './charts/types'
 import { VolumeProgressChart } from './charts/VolumeProgressChart'
 import { WorkoutHeatmap } from './charts/WorkoutHeatmap'
-import { MetricCard, Select } from './ui'
+import { MetricCard, SectionHeader, Select } from './ui'
 
 type AnalyticsPageProps = {
   exercises: Exercise[]
@@ -64,11 +64,12 @@ export function AnalyticsPage({ exercises, workouts, workoutExercises, sets }: A
         const lifts = measureLifts(setsByWorkoutExerciseId.get(item.id) ?? [])
         if (!lifts) return null
 
-        const dateValue = workout.completed_at
+        const date = new Date(workout.completed_at)
         const { volume, maxWeight } = lifts
         return {
-          date: new Date(dateValue),
-          label: new Date(dateValue).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+          id: item.id,
+          date,
+          label: date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
           volume,
           maxWeight,
         }
@@ -91,7 +92,7 @@ export function AnalyticsPage({ exercises, workouts, workoutExercises, sets }: A
       />
 
       <section className="space-y-4">
-        <h2 className="text-xl font-semibold tracking-tight">Exercise progress</h2>
+        <SectionHeader>Exercise progress</SectionHeader>
         {exercisesWithHistory.length ? (
           <>
             <Select value={selectedExerciseId} onChange={(event) => setSelectedExerciseId(event.target.value)} aria-label="Exercise">

@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { buildWorkoutHeatmap } from '../../lib/workoutHeatmap'
-import { TextButton, cn } from '../ui'
+import { SectionHeader, TextButton, cn } from '../ui'
 
 export function WorkoutHeatmap({ dates }: { dates: string[] }) {
   const { months, workouts } = useMemo(() => buildWorkoutHeatmap(dates), [dates])
@@ -27,12 +27,9 @@ export function WorkoutHeatmap({ dates }: { dates: string[] }) {
   return (
     <section className="space-y-4">
       <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-semibold tracking-tight">Workout history</h2>
-          <p className="mt-1 text-sm text-text-secondary">
-            {workouts} workout{workouts === 1 ? '' : 's'}
-          </p>
-        </div>
+        <SectionHeader subtitle={`${workouts} workout${workouts === 1 ? '' : 's'}`}>
+          Workout history
+        </SectionHeader>
         <div className="hidden gap-1 sm:flex">
           <TextButton aria-label="Earlier months" disabled={atStart} onClick={() => page(-1)}>Earlier</TextButton>
           <TextButton aria-label="Later months" disabled={atEnd} onClick={() => page(1)}>Later</TextButton>

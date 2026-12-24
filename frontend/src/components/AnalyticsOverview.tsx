@@ -1,6 +1,6 @@
 import { useState, type ChangeEvent } from 'react'
 import type { MuscleGroupVolume, PersonalRecord } from '../lib/analyticsSummary'
-import { Select } from './ui'
+import { SectionHeader, Select } from './ui'
 
 type AnalyticsOverviewProps = {
   periodDays: number | null
@@ -17,7 +17,7 @@ export function AnalyticsOverview({ periodDays, personalRecords, muscleGroups, o
   return (
     <section className="space-y-5 border-y border-app-border py-5" aria-labelledby="training-insights-heading">
       <div className="flex items-center justify-between gap-4">
-        <h2 id="training-insights-heading" className="text-xl font-semibold tracking-tight">Training insights</h2>
+        <SectionHeader id="training-insights-heading">Training insights</SectionHeader>
         <Select value={periodDays ?? 'all'} onChange={handlePeriodChange} aria-label="Training insights period" className="min-h-11 w-auto py-2 text-sm">
           <option value={7}>1 week</option>
           <option value={30}>1 month</option>
@@ -40,7 +40,7 @@ function PersonalRecords({ records }: { records: PersonalRecord[] }) {
   const visibleRecords = showAll ? records : records.slice(0, 4)
   return (
     <section className="space-y-3">
-      <h3 className="text-[17px] font-semibold">Personal records</h3>
+      <h3 className="item-title">Personal records</h3>
       {records.length ? (
         <ul className="divide-y divide-app-border">
           {visibleRecords.map((record) => (
@@ -64,7 +64,7 @@ function MuscleGroupBreakdown({ groups }: { groups: MuscleGroupVolume[] }) {
   const visibleGroups = showAll ? groups : groups.slice(0, 6)
   return (
     <section className="space-y-3">
-      <h3 className="text-[17px] font-semibold">Volume by muscle group</h3>
+      <h3 className="item-title">Volume by muscle group</h3>
       {groups.length ? (
         <ul className="space-y-3">
           {visibleGroups.map((group) => (

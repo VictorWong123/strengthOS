@@ -1,7 +1,7 @@
 // The saved routines section, its loading and error states, and drag feedback.
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import type { Routine } from '../../lib/types'
-import { ErrorState, SecondaryButton, TextButton, cn } from '../ui'
+import { ErrorState, SecondaryButton, SectionHeader, TextButton, cn } from '../ui'
 import { RoutineCard, RoutineCardSkeleton } from './RoutineCard'
 import { useRoutineReorder } from './useRoutineReorder'
 
@@ -94,18 +94,18 @@ export function RoutineList({
 
   return (
     <section>
-      <h2>
+      <SectionHeader>
         <button
           type="button"
           onClick={onToggleRoutineGroup}
           aria-expanded={routineGroupExpanded}
-          className="touch-target flex w-full items-center gap-2 text-left text-xl font-semibold tracking-tight"
+          className="touch-target flex w-full items-center gap-2 text-left"
         >
           Routines
           <span className="text-sm font-normal text-text-secondary">{routines.length}</span>
           <Chevron size={18} className="ml-auto text-text-secondary" aria-hidden="true" />
         </button>
-      </h2>
+      </SectionHeader>
       {routineGroupExpanded ? (
         <>
           {showReorderHint && routines.length > 1 ? (

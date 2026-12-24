@@ -27,7 +27,7 @@ export function RoutineExerciseCard({
       <div className="flex items-start gap-3">
         <span className="mt-1 text-sm font-medium text-text-secondary">{index + 1}</span>
         <div className="min-w-0 flex-1">
-          <h4 className="break-words text-lg font-semibold">{item.exercise?.name ?? 'Unknown exercise'}</h4>
+          <h3 className="break-words text-lg font-semibold">{item.exercise?.name ?? 'Unknown exercise'}</h3>
           {item.exercise?.equipment ? <p className="mt-1 text-sm text-text-secondary">{item.exercise.equipment}</p> : null}
         </div>
       </div>

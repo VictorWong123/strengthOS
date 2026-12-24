@@ -2,6 +2,8 @@ import { formatNumber } from '../../lib/formatters'
 import { buildWorkoutSummary, type WorkoutSummaryInput } from '../../lib/workoutRecords'
 import { BottomSheet, DeleteTextButton, MetricCard, PrimaryButton } from '../ui'
 
+const recordTitles = { 'Max Weight': 'Max weight PR', Volume: 'Volume PR' }
+
 type Props = WorkoutSummaryInput & {
   open: boolean
   onClose: () => void
@@ -33,12 +35,12 @@ export function FinishWorkoutSheet({ open, onClose, onSave, onDiscard, ...input 
         </div>
 
         <div>
-          <h3 className="text-base font-semibold">Records</h3>
+          <h3 className="item-title">Records</h3>
           {summary.prs.length ? (
             <div className="mt-3 space-y-2">
               {summary.prs.map((pr) => (
                 <div key={`${pr.workoutExerciseId}-${pr.kind}`} className="rounded-button border border-accent-done/20 bg-surface-success px-3 py-3">
-                  <div className="text-sm font-semibold text-accent-done">{pr.kind} PR</div>
+                  <div className="text-sm font-semibold text-accent-done">{recordTitles[pr.kind]}</div>
                   <div className="mt-1 text-sm">{pr.exerciseName}</div>
                   <div className="mt-1 text-xs text-text-secondary">
                     {formatNumber(pr.value)} {pr.unit}

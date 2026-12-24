@@ -19,7 +19,7 @@ export function RoutineCard({ routine, summary, isReordering, onOpen, onStart, o
       isReordering && 'rounded-card bg-surface-blue px-2 shadow-panel',
     )}>
       <button type="button" onClick={onOpen} className="touch-target min-w-0 flex-1 text-left">
-        <span className="block truncate text-[17px] font-semibold">{routine.name}</span>
+        <span className="item-title block truncate">{routine.name}</span>
         <span className="mt-1 line-clamp-2 text-pretty text-sm text-text-secondary">{summary}</span>
       </button>
       <SecondaryButton

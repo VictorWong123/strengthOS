@@ -105,7 +105,7 @@ export function buildWorkoutDetails(
       completedSets++
       totalVolume += (set.weight ?? 0) * (set.reps ?? 0)
     }
-    return { exercise: exerciseById.get(block.exercise_id) ?? null, sets }
+    return { id: block.id, exercise: exerciseById.get(block.exercise_id) ?? null, sets }
   })
   return { details, completedSets, totalVolume }
 }

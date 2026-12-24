@@ -1,12 +1,12 @@
 // This week's completed workouts and weighted lifts.
 import { formatNumber } from '../../lib/formatters'
 import type { WeeklySummary } from '../../lib/workoutSummary'
-import { MetricCard } from '../ui'
+import { MetricCard, SectionHeader } from '../ui'
 
 export function WeeklyStats({ summary }: { summary: WeeklySummary }) {
   return (
     <section className="py-2">
-      <h2 className="text-xl font-semibold tracking-tight">This week</h2>
+      <SectionHeader>This week</SectionHeader>
       <div className="mt-3 grid grid-cols-[1fr_1fr_1.2fr] gap-3">
         <MetricCard label="Workouts" value={String(summary.workoutCount)} valueClassName="text-2xl" />
         <MetricCard label="Exercises" value={String(summary.exercisesCompleted)} valueClassName="text-2xl" />
