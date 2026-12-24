@@ -37,9 +37,8 @@ class ExerciseDBClient:
 
         self.settings = settings
         self.base_url = settings.exercise_api_base_url.rstrip("/")
-        if (
-            self.base_url != f"https://{settings.exercise_api_host}"
-            or not re.fullmatch(r"[a-z0-9-]+\.p\.rapidapi\.com", settings.exercise_api_host)
+        if self.base_url != f"https://{settings.exercise_api_host}" or not re.fullmatch(
+            r"[a-z0-9-]+\.p\.rapidapi\.com", settings.exercise_api_host
         ):
             raise ValueError("ExerciseDB requires a matching HTTPS RapidAPI host and base URL.")
         self.headers = {
@@ -87,7 +86,10 @@ class ExerciseDBClient:
             follow_redirects=False,
         ) as response:
             response.raise_for_status()
-            if response.status_code != 200 or response.headers.get("content-encoding", "identity") != "identity":
+            if (
+                response.status_code != 200
+                or response.headers.get("content-encoding", "identity") != "identity"
+            ):
                 raise ValueError("Unexpected ExerciseDB image response.")
             body = bytearray()
             async for chunk in response.aiter_bytes():

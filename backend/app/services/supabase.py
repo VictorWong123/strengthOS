@@ -1,7 +1,7 @@
 """Service-role Supabase REST client used by backend jobs only."""
 
 from collections.abc import Iterable
-from typing import Any
+from typing import Any, Self
 
 import httpx
 
@@ -33,7 +33,7 @@ class SupabaseService:
         }
         self._client = httpx.AsyncClient(timeout=60, headers=self.headers)
 
-    async def __aenter__(self) -> "SupabaseService":
+    async def __aenter__(self) -> Self:
         """Return this service for async context manager usage."""
 
         return self

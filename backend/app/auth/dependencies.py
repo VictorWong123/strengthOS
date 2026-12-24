@@ -1,8 +1,8 @@
 """Supabase bearer-token authentication for FastAPI and FastMCP callers."""
 
 import base64
-from dataclasses import dataclass
 import json
+from dataclasses import dataclass
 from typing import Any
 from uuid import UUID
 

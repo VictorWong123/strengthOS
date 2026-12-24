@@ -26,6 +26,8 @@ async def run_exercise_sync() -> dict[str, object]:
 
     settings = get_settings()
     if not settings.has_supabase_credentials:
-        raise HTTPException(status_code=400, detail="Supabase service credentials are not configured.")
+        raise HTTPException(
+            status_code=400, detail="Supabase service credentials are not configured."
+        )
     result = await sync_exercises(settings)
     return result.model_dump()

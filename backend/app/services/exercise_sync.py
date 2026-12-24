@@ -54,8 +54,15 @@ def exercise_to_row(exercise: ProviderExercise, source: str) -> dict[str, object
     # partial response cannot erase existing labels, instructions or media.
     if source == "exercisedb":
         for column in (
-            "primary_muscle", "secondary_muscles", "body_part", "equipment",
-            "movement_category", "instructions", "image_url", "thumbnail_url", "animation_url",
+            "primary_muscle",
+            "secondary_muscles",
+            "body_part",
+            "equipment",
+            "movement_category",
+            "instructions",
+            "image_url",
+            "thumbnail_url",
+            "animation_url",
         ):
             if not row[column]:
                 del row[column]
@@ -87,7 +94,15 @@ async def sync_catalog(settings: Settings) -> ExerciseSyncResult:
             failed_count = 1
             message = safe_error_message(exc)
             await _log_failure(supabase, sync_run_id, None, exc)
-            await _finish_run(supabase, sync_run_id, "failed", fetched_count, upserted_count, failed_count, message)
+            await _finish_run(
+                supabase,
+                sync_run_id,
+                "failed",
+                fetched_count,
+                upserted_count,
+                failed_count,
+                message,
+            )
             raise RuntimeError(f"Exercise catalog fetch failed ({message}).") from None
 
         for exercise in exercises:
@@ -107,7 +122,9 @@ async def sync_catalog(settings: Settings) -> ExerciseSyncResult:
                     for alias in aliases_for_name(exercise.name)
                 ]
                 if alias_rows:
-                    await supabase.upsert("exercise_aliases", alias_rows, "exercise_id,normalized_alias")
+                    await supabase.upsert(
+                        "exercise_aliases", alias_rows, "exercise_id,normalized_alias"
+                    )
             except Exception as exc:  # noqa: BLE001 - isolate failures to the current record.
                 failed_count += 1
                 await _log_failure(
@@ -127,7 +144,9 @@ async def sync_catalog(settings: Settings) -> ExerciseSyncResult:
             )
 
         status = "completed_with_errors" if failed_count else "completed"
-        await _finish_run(supabase, sync_run_id, status, fetched_count, upserted_count, failed_count)
+        await _finish_run(
+            supabase, sync_run_id, status, fetched_count, upserted_count, failed_count
+        )
         return ExerciseSyncResult(
             provider=provider.source,
             sync_run_id=sync_run_id,

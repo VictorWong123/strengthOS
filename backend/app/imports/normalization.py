@@ -4,16 +4,16 @@ import hashlib
 import re
 import uuid
 from datetime import UTC
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 from zoneinfo import ZoneInfo
 
 from app.imports.adapters.hevy import adapt_hevy_workout
 from app.imports.constants import (
-    LoggingMode,
     POUNDS_PER_KILOGRAM,
     SET_TYPE_ALIASES,
     WEIGHT_PRECISION,
+    LoggingMode,
     WeightUnit,
 )
 from app.imports.exercise_mappings import MAPPED_EXERCISES

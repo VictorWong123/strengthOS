@@ -1,5 +1,7 @@
 """Authenticated account management endpoints."""
 
+from typing import Annotated
+
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, status
 
@@ -19,7 +21,7 @@ router = APIRouter(prefix="/account", tags=["account"])
     },
 )
 async def delete_account(
-    user: AuthenticatedUser = Depends(get_authenticated_user),
+    user: Annotated[AuthenticatedUser, Depends(get_authenticated_user)],
 ) -> dict[str, bool]:
     """Delete the authenticated user's account using a first-party session only.
 

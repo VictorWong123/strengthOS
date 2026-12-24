@@ -9,9 +9,7 @@ from app.imports.schemas import GenericWorkout
 def adapt_hevy_workout(payload: dict[str, Any]) -> GenericWorkout:
     """Translate and validate one native Hevy MCP workout payload."""
 
-    exercise_payloads = payload.get("exercises", [])
-    if not isinstance(exercise_payloads, list):
-        raise ValueError("Hevy exercises must be an array.")
+    exercise_payloads = _array_field(payload, "exercises")
     exercises = [
         adapt_hevy_exercise(require_object(item, "exercise")) for item in exercise_payloads
     ]
@@ -35,9 +33,7 @@ def adapt_hevy_workout(payload: dict[str, Any]) -> GenericWorkout:
 def adapt_hevy_exercise(payload: dict[str, Any]) -> dict[str, Any]:
     """Translate one native Hevy exercise occurrence."""
 
-    set_payloads = payload.get("sets", [])
-    if not isinstance(set_payloads, list):
-        raise ValueError("Hevy sets must be an array.")
+    set_payloads = _array_field(payload, "sets")
     return {
         "external_id": payload.get("exercise_template_id"),
         "name": payload.get("title"),
@@ -52,9 +48,7 @@ def adapt_hevy_set(payload: dict[str, Any]) -> dict[str, Any]:
     """Translate one native Hevy set without discarding unsupported metrics."""
 
     return {
-        "type": HEVY_SET_TYPES.get(
-            str(payload.get("type", "")).casefold(), payload.get("type")
-        ),
+        "type": HEVY_SET_TYPES.get(str(payload.get("type", "")).casefold(), payload.get("type")),
         "weight": payload.get("weight_kg"),
         "weight_unit": "kg",
         "reps": payload.get("reps"),
@@ -68,9 +62,16 @@ def adapt_hevy_set(payload: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _array_field(payload: dict[str, Any], field: str) -> list[Any]:
+    value = payload.get(field, [])
+    if isinstance(value, list):
+        return value
+    raise ValueError(f"Hevy {field} must be an array.")
+
+
 def require_object(value: Any, label: str) -> dict[str, Any]:
     """Return one Hevy object with a concise validation error."""
 
-    if not isinstance(value, dict):
-        raise ValueError(f"Hevy {label} must be an object.")
-    return value
+    if isinstance(value, dict):
+        return value
+    raise ValueError(f"Hevy {label} must be an object.")

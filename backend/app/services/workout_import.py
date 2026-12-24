@@ -1,8 +1,8 @@
 """Orchestration for validated, idempotent workout imports."""
 
+import json
 from collections import Counter
 from datetime import timedelta
-import json
 from decimal import InvalidOperation
 from typing import Any
 
@@ -13,10 +13,10 @@ from app.auth.dependencies import AuthenticatedUser
 from app.config import Settings
 from app.imports.constants import (
     DUPLICATE_TIME_TOLERANCE_SECONDS,
-    ImportReason,
-    ImportStatus,
     MAX_IMPORT_BATCH_SIZE,
     MAX_IMPORT_REQUEST_BYTES,
+    ImportReason,
+    ImportStatus,
 )
 from app.imports.normalization import normalize_source, normalize_workout
 from app.imports.schemas import ImportWorkoutResult, NormalizedWorkout
@@ -90,19 +90,14 @@ class WorkoutImportService:
         external_id = (
             payload.get("external_id") or payload.get("id") if isinstance(payload, dict) else None
         )
+        if not isinstance(payload, dict):
+            return _invalid_workout(external_id)
         try:
-            if not isinstance(payload, dict):
-                raise ValueError("Workout must be an object.")
             if contains_reserved_identity_key(payload):
-                raise ValueError("Workout payloads must not contain user_id.")
+                return _invalid_workout(external_id)
             normalized = normalize_workout(source, payload)
         except (InvalidOperation, TypeError, ValueError, ValidationError):
-            return ImportWorkoutResult(
-                external_id=str(external_id) if external_id is not None else None,
-                status=ImportStatus.FAILED,
-                reason=ImportReason.INVALID_WORKOUT,
-                message="Workout payload failed validation.",
-            )
+            return _invalid_workout(external_id)
         in_batch_result = classify_incoming_duplicate(normalized, accepted_workouts)
         if in_batch_result is not None:
             return in_batch_result
@@ -120,6 +115,15 @@ class WorkoutImportService:
                 reason=ImportReason.IMPORT_FAILED,
                 message=type(exc).__name__,
             )
+
+
+def _invalid_workout(external_id: object | None) -> ImportWorkoutResult:
+    return ImportWorkoutResult(
+        external_id=str(external_id) if external_id is not None else None,
+        status=ImportStatus.FAILED,
+        reason=ImportReason.INVALID_WORKOUT,
+        message="Workout payload failed validation.",
+    )
 
 
 def classify_incoming_duplicate(

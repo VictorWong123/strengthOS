@@ -21,7 +21,11 @@ SEED_EXERCISES = [
         body_part="Chest",
         equipment="Dumbbell",
         movement_category="Strength",
-        instructions=["Lie on a bench with dumbbells.", "Lower under control.", "Press upward evenly."],
+        instructions=[
+            "Lie on a bench with dumbbells.",
+            "Lower under control.",
+            "Press upward evenly.",
+        ],
     ),
     ProviderExercise(
         external_id="seed-smith-machine-bench-press",
@@ -31,7 +35,11 @@ SEED_EXERCISES = [
         body_part="Chest",
         equipment="Smith Machine",
         movement_category="Strength",
-        instructions=["Set the bench under the Smith bar.", "Lower to chest height.", "Press to lockout."],
+        instructions=[
+            "Set the bench under the Smith bar.",
+            "Lower to chest height.",
+            "Press to lockout.",
+        ],
     ),
     ProviderExercise(
         external_id="seed-lat-pulldown",
@@ -51,7 +59,11 @@ SEED_EXERCISES = [
         body_part="Legs",
         equipment="Barbell",
         movement_category="Strength",
-        instructions=["Stand tall with the bar.", "Hinge at the hips.", "Return by driving hips forward."],
+        instructions=[
+            "Stand tall with the bar.",
+            "Hinge at the hips.",
+            "Return by driving hips forward.",
+        ],
     ),
 ]
 
@@ -69,13 +81,17 @@ class SeedExerciseProvider(ExerciseProvider):
     async def get_exercise(self, external_id: str) -> ProviderExercise | None:
         """Return one bundled exercise by external ID."""
 
-        return next((exercise for exercise in SEED_EXERCISES if exercise.external_id == external_id), None)
+        return next(
+            (exercise for exercise in SEED_EXERCISES if exercise.external_id == external_id), None
+        )
 
     async def search_exercises(self, query: str) -> list[ProviderExercise]:
         """Search bundled exercises by name."""
 
         normalized_query = query.lower()
-        return [exercise for exercise in SEED_EXERCISES if normalized_query in exercise.name.lower()]
+        return [
+            exercise for exercise in SEED_EXERCISES if normalized_query in exercise.name.lower()
+        ]
 
     async def list_equipment(self) -> list[str]:
         """Return equipment labels in the seed catalog."""
@@ -90,4 +106,6 @@ class SeedExerciseProvider(ExerciseProvider):
     async def list_target_muscles(self) -> list[str]:
         """Return target muscle labels in the seed catalog."""
 
-        return sorted({exercise.primary_muscle for exercise in SEED_EXERCISES if exercise.primary_muscle})
+        return sorted(
+            {exercise.primary_muscle for exercise in SEED_EXERCISES if exercise.primary_muscle}
+        )

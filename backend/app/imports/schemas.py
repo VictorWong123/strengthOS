@@ -1,21 +1,21 @@
 """Typed external and normalized schemas for workout imports."""
 
+import json
 from datetime import datetime
 from decimal import Decimal
-import json
 from typing import Annotated, Any
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
 from app.imports.constants import (
-    ImportReason,
-    ImportStatus,
-    LoggingMode,
-    MAX_EXTERNAL_ID_LENGTH,
     MAX_EXERCISES_PER_WORKOUT,
+    MAX_EXTERNAL_ID_LENGTH,
     MAX_METADATA_BYTES,
     MAX_NOTES_LENGTH,
     MAX_SETS_PER_EXERCISE,
+    ImportReason,
+    ImportStatus,
+    LoggingMode,
     SetType,
     WeightUnit,
 )

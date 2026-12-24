@@ -57,9 +57,13 @@ class ExerciseDBProvider(ExerciseProvider):
                 return await self._list_exercises_by_body_part(client)
 
             response.raise_for_status()
-            return await self._list_paginated_exercises(client, "/exercises", first_response=response)
+            return await self._list_paginated_exercises(
+                client, "/exercises", first_response=response
+            )
 
-    async def _list_exercises_by_body_part(self, client: httpx.AsyncClient) -> list[ProviderExercise]:
+    async def _list_exercises_by_body_part(
+        self, client: httpx.AsyncClient
+    ) -> list[ProviderExercise]:
         """Fetch the catalog through body-part endpoints when the all-exercises endpoint is unavailable."""
 
         response = await self.client.get(client, "/exercises/bodyPartList")
@@ -156,18 +160,26 @@ class ExerciseDBProvider(ExerciseProvider):
     async def list_equipment(self) -> list[str]:
         """Return equipment labels observed in the provider catalog."""
 
-        return sorted({exercise.equipment for exercise in await self.list_exercises() if exercise.equipment})
+        return sorted(
+            {exercise.equipment for exercise in await self.list_exercises() if exercise.equipment}
+        )
 
     async def list_body_parts(self) -> list[str]:
         """Return body part labels observed in the provider catalog."""
 
-        return sorted({exercise.body_part for exercise in await self.list_exercises() if exercise.body_part})
+        return sorted(
+            {exercise.body_part for exercise in await self.list_exercises() if exercise.body_part}
+        )
 
     async def list_target_muscles(self) -> list[str]:
         """Return target muscle labels observed in the provider catalog."""
 
         return sorted(
-            {exercise.primary_muscle for exercise in await self.list_exercises() if exercise.primary_muscle}
+            {
+                exercise.primary_muscle
+                for exercise in await self.list_exercises()
+                if exercise.primary_muscle
+            }
         )
 
     def _normalize(self, item: dict[str, Any]) -> ProviderExercise:
@@ -177,7 +189,11 @@ class ExerciseDBProvider(ExerciseProvider):
             raise TypeError("Invalid ExerciseDB record.")
         external_id = str(item.get("exerciseId") or item.get("id") or "")
         name = item.get("name")
-        if not EXERCISEDB_ID_PATTERN.fullmatch(external_id) or not isinstance(name, str) or not name.strip():
+        if (
+            not EXERCISEDB_ID_PATTERN.fullmatch(external_id)
+            or not isinstance(name, str)
+            or not name.strip()
+        ):
             raise ValueError("Invalid ExerciseDB id or name.")
         secondary_muscles = _text_list(item.get("secondaryMuscles"))
         # Never publish third-party URLs or signed query parameters in the shared catalog.

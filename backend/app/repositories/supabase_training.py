@@ -1,7 +1,7 @@
 """User-scoped Supabase repositories for training analytics."""
 
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, Self
 
 from app.config import Settings
 from app.services.supabase import SupabaseService
@@ -25,7 +25,7 @@ class TrainingRepository:
 
         self._settings = settings
 
-    async def __aenter__(self) -> "TrainingRepository":
+    async def __aenter__(self) -> Self:
         """Open the underlying Supabase REST client."""
 
         self._supabase = SupabaseService(self._settings)

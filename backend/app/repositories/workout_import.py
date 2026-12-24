@@ -1,6 +1,6 @@
 """Database access for authenticated, atomic workout imports."""
 
-from typing import Any
+from typing import Any, Self
 
 from app.config import Settings
 from app.imports.constants import DUPLICATE_TIME_TOLERANCE_SECONDS, MAX_IMPORT_REQUEST_BYTES
@@ -14,7 +14,7 @@ class WorkoutImportRepository:
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
 
-    async def __aenter__(self) -> "WorkoutImportRepository":
+    async def __aenter__(self) -> Self:
         self._supabase = SupabaseService(self._settings)
         await self._supabase.__aenter__()
         return self
@@ -57,6 +57,6 @@ class WorkoutImportRepository:
                 "p_max_payload_bytes": MAX_IMPORT_REQUEST_BYTES,
             },
         )
-        if not isinstance(result, dict):
-            raise ValueError("Workout import function returned an invalid result.")
-        return result
+        if isinstance(result, dict):
+            return result
+        raise ValueError("Workout import function returned an invalid result.")

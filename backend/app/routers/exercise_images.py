@@ -82,7 +82,9 @@ async def _fetch_image(external_id: str, resolution: str) -> tuple[bytes, str]:
     try:
         provider = ExerciseDBClient(settings)
     except ValueError:
-        raise HTTPException(status_code=503, detail="Exercise image provider is not configured.") from None
+        raise HTTPException(
+            status_code=503, detail="Exercise image provider is not configured."
+        ) from None
     try:
         if not reserve_provider_miss():
             raise HTTPException(status_code=429, detail="Daily exercise image limit reached.")
@@ -96,8 +98,12 @@ async def _fetch_image(external_id: str, resolution: str) -> tuple[bytes, str]:
         if exc.response.status_code == 404:
             raise HTTPException(status_code=404, detail="Exercise image not found.") from None
         if exc.response.status_code == 429:
-            raise HTTPException(status_code=429, detail="Exercise image provider rate limit reached.") from None
-        raise HTTPException(status_code=502, detail="Exercise image provider returned an error.") from None
+            raise HTTPException(
+                status_code=429, detail="Exercise image provider rate limit reached."
+            ) from None
+        raise HTTPException(
+            status_code=502, detail="Exercise image provider returned an error."
+        ) from None
     except (httpx.HTTPError, ValueError):
         raise HTTPException(status_code=502, detail="Exercise image unavailable.") from None
 
@@ -121,7 +127,9 @@ def read_cached_image(external_id: str, resolution: str) -> tuple[bytes, str] | 
     return (content, kind) if kind else None
 
 
-def write_cached_image(external_id: str, resolution: str, content: bytes, content_type: str) -> None:
+def write_cached_image(
+    external_id: str, resolution: str, content: bytes, content_type: str
+) -> None:
     """Cache validated exercise images only, without copying provider-controlled headers."""
 
     if image_type(content) != content_type:

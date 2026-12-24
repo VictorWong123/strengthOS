@@ -24,6 +24,8 @@ def create_mcp_app(settings: Settings):
     mcp = FastMCP("strengthOS")
     analytics = TrainingAnalyticsService(settings)
     workout_imports = WorkoutImportService(settings)
+    # FastMCP resolves this dependency separately for each incoming request.
+    request_headers = CurrentHeaders()
 
     async def authenticated_user_call(
         headers: dict[str, str],
@@ -76,7 +78,7 @@ def create_mcp_app(settings: Settings):
             ),
         ],
         dry_run: bool = False,
-        headers: dict[str, str] = CurrentHeaders(),
+        headers: dict[str, str] = request_headers,
     ) -> dict[str, Any]:
         """Import up to 10 completed workouts, skipping duplicates and overlaps.
 
@@ -93,7 +95,7 @@ def create_mcp_app(settings: Settings):
     @mcp.tool
     async def get_recent_workouts(
         days: int = 30,
-        headers: dict[str, str] = CurrentHeaders(),
+        headers: dict[str, str] = request_headers,
     ) -> dict[str, Any]:
         """Return recent workouts for the authenticated user."""
 
@@ -102,7 +104,7 @@ def create_mcp_app(settings: Settings):
     @mcp.tool
     async def get_workout(
         workout_id: str,
-        headers: dict[str, str] = CurrentHeaders(),
+        headers: dict[str, str] = request_headers,
     ) -> dict[str, Any]:
         """Return one workout for the authenticated user."""
 
@@ -112,26 +114,30 @@ def create_mcp_app(settings: Settings):
     async def get_exercise_history(
         exercise_name: str,
         days: int = 90,
-        headers: dict[str, str] = CurrentHeaders(),
+        headers: dict[str, str] = request_headers,
     ) -> dict[str, Any]:
         """Return recent set history for one exercise."""
 
-        return await authenticated_call(headers, analytics.get_exercise_history, exercise_name, days)
+        return await authenticated_call(
+            headers, analytics.get_exercise_history, exercise_name, days
+        )
 
     @mcp.tool
     async def get_strength_progress(
         exercise_name: str,
         days: int = 90,
-        headers: dict[str, str] = CurrentHeaders(),
+        headers: dict[str, str] = request_headers,
     ) -> dict[str, Any]:
         """Return strength and volume trend data for one exercise."""
 
-        return await authenticated_call(headers, analytics.get_strength_progress, exercise_name, days)
+        return await authenticated_call(
+            headers, analytics.get_strength_progress, exercise_name, days
+        )
 
     @mcp.tool
     async def get_weekly_training_summary(
         weeks: int = 4,
-        headers: dict[str, str] = CurrentHeaders(),
+        headers: dict[str, str] = request_headers,
     ) -> dict[str, Any]:
         """Return week-by-week training summary for the authenticated user."""
 
@@ -140,7 +146,7 @@ def create_mcp_app(settings: Settings):
     @mcp.tool
     async def get_volume_by_muscle_group(
         days: int = 30,
-        headers: dict[str, str] = CurrentHeaders(),
+        headers: dict[str, str] = request_headers,
     ) -> dict[str, Any]:
         """Return training volume grouped by primary muscle."""
 
@@ -149,7 +155,7 @@ def create_mcp_app(settings: Settings):
     @mcp.tool
     async def get_personal_records(
         days: int = 365,
-        headers: dict[str, str] = CurrentHeaders(),
+        headers: dict[str, str] = request_headers,
     ) -> dict[str, Any]:
         """Return best estimated one-rep-max records by exercise."""
 
@@ -158,7 +164,7 @@ def create_mcp_app(settings: Settings):
     @mcp.tool
     async def find_stagnating_exercises(
         days: int = 90,
-        headers: dict[str, str] = CurrentHeaders(),
+        headers: dict[str, str] = request_headers,
     ) -> dict[str, Any]:
         """Return exercises with enough exposures and little recent progress."""
 
@@ -167,7 +173,7 @@ def create_mcp_app(settings: Settings):
     @mcp.tool
     async def find_undertrained_muscle_groups(
         days: int = 30,
-        headers: dict[str, str] = CurrentHeaders(),
+        headers: dict[str, str] = request_headers,
     ) -> dict[str, Any]:
         """Return muscle groups with low recent working-set exposure."""
 
@@ -175,7 +181,7 @@ def create_mcp_app(settings: Settings):
 
     @mcp.tool
     async def get_current_routines(
-        headers: dict[str, str] = CurrentHeaders(),
+        headers: dict[str, str] = request_headers,
     ) -> dict[str, Any]:
         """Return the authenticated user's current routines."""
 
@@ -183,7 +189,7 @@ def create_mcp_app(settings: Settings):
 
     @mcp.tool
     async def get_user_profile(
-        headers: dict[str, str] = CurrentHeaders(),
+        headers: dict[str, str] = request_headers,
     ) -> dict[str, Any]:
         """Return optional profile data for personalized recommendations."""
 
@@ -191,7 +197,7 @@ def create_mcp_app(settings: Settings):
 
     @mcp.tool
     async def get_user_training_context(
-        headers: dict[str, str] = CurrentHeaders(),
+        headers: dict[str, str] = request_headers,
     ) -> dict[str, Any]:
         """Return compact profile, routine, record, and recent training context."""
 
