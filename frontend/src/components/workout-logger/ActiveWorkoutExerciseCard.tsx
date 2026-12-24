@@ -44,7 +44,6 @@ export function ActiveWorkoutExerciseCard({
         ) : (
           <div className="min-w-0 flex-1">
             <h3 className="truncate text-xl font-semibold">Exercise</h3>
-            <p className="mt-1 text-sm text-text-secondary">No equipment</p>
           </div>
         )}
         <TextButton

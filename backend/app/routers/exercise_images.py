@@ -1,112 +1,133 @@
-"""ExerciseDB image proxy endpoints."""
+"""Authenticated ExerciseDB image proxy with a local cache and a daily provider budget."""
 
+import asyncio
 import hashlib
 import json
-import re
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Annotated
 
 import httpx
-from fastapi import APIRouter, HTTPException, Query
-from fastapi.responses import Response, StreamingResponse
+from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import Response
 
+from app.auth.dependencies import AuthenticatedUser, get_authenticated_user
 from app.config import get_settings
-from app.providers.exercisedb_client import ExerciseDBClient
+from app.providers.exercisedb_client import (
+    EXERCISEDB_ID_PATTERN,
+    MAX_IMAGE_BYTES,
+    ExerciseDBClient,
+    image_type,
+)
 
 router = APIRouter(prefix="/exercise-images", tags=["exercise-images"])
 
-EXERCISEDB_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 ALLOWED_RESOLUTIONS = {"180", "360", "720", "1080"}
 IMAGE_CACHE_DIR = Path(".cache/exercise-images")
 CACHE_MAX_AGE_SECONDS = 7 * 24 * 60 * 60
 PROVIDER_DAILY_MISS_LIMIT = 500
+# A bounded lock pool coalesces matching thumbnail and detail requests in this worker.
+_IMAGE_LOCKS = tuple(asyncio.Lock() for _ in range(32))
 
 
-@router.get("/{external_id}")
+async def require_app_session(
+    user: Annotated[AuthenticatedUser, Depends(get_authenticated_user)],
+) -> None:
+    """Allow only signed-in app sessions to use the provider quota."""
+
+    if user.client_id is not None:
+        raise HTTPException(status_code=403, detail="Exercise images require an app session.")
+
+
+@router.get("/{external_id}", dependencies=[Depends(require_app_session)])
 async def get_exercise_image(
     external_id: str,
     resolution: str = Query(default="180"),
-) -> StreamingResponse:
-    """Stream an ExerciseDB GIF for the provider exercise id without exposing the API key."""
+) -> Response:
+    """Serve only validated raster images, never the provider response headers or error body."""
 
     if not EXERCISEDB_ID_PATTERN.fullmatch(external_id):
         raise HTTPException(status_code=400, detail="Invalid exercise id.")
     if resolution not in ALLOWED_RESOLUTIONS:
         raise HTTPException(status_code=400, detail="Invalid image resolution.")
 
-    cached = read_cached_image(external_id, resolution)
-    if cached:
-        content, content_type = cached
-        return Response(
-            content=content,
-            media_type=content_type,
-            headers={"Cache-Control": f"public, max-age={CACHE_MAX_AGE_SECONDS}"},
-        )
+    lock = _IMAGE_LOCKS[hash((external_id, resolution)) % len(_IMAGE_LOCKS)]
+    async with lock:
+        cached = read_cached_image(external_id, resolution)
+        if not cached:
+            cached = await _fetch_image(external_id, resolution)
+            try:
+                write_cached_image(external_id, resolution, *cached)
+            except OSError:
+                # A failed cache write should not hide an already validated image.
+                pass
+    content, content_type = cached
+    return Response(
+        content=content,
+        media_type=content_type,
+        headers={
+            "Cache-Control": f"private, max-age={CACHE_MAX_AGE_SECONDS}",
+            "Vary": "Authorization",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+async def _fetch_image(external_id: str, resolution: str) -> tuple[bytes, str]:
+    """Charge a cache miss once and translate upstream failures into safe HTTP errors."""
 
     settings = get_settings()
     if not settings.has_exercise_credentials:
         raise HTTPException(status_code=503, detail="Exercise image provider is not configured.")
-
-    if not reserve_provider_miss():
-        raise HTTPException(status_code=429, detail="Exercise image provider daily cache-miss limit reached.")
-
-    provider_client = ExerciseDBClient(settings)
-    params = {"exerciseId": external_id, "resolution": resolution}
+    try:
+        provider = ExerciseDBClient(settings)
+    except ValueError:
+        raise HTTPException(status_code=503, detail="Exercise image provider is not configured.") from None
+    try:
+        if not reserve_provider_miss():
+            raise HTTPException(status_code=429, detail="Daily exercise image limit reached.")
+    except OSError:
+        raise HTTPException(status_code=503, detail="Exercise image budget unavailable.") from None
 
     try:
         async with httpx.AsyncClient(timeout=30) as client:
-            response = await provider_client.get(client, "/image", params=params)
+            return await provider.get_image(client, external_id, resolution)
     except httpx.HTTPStatusError as exc:
+        if exc.response.status_code == 404:
+            raise HTTPException(status_code=404, detail="Exercise image not found.") from None
         if exc.response.status_code == 429:
-            raise HTTPException(status_code=429, detail="Exercise image provider rate limit reached.") from exc
-        raise HTTPException(status_code=502, detail="Exercise image provider returned an error.") from exc
-    except httpx.HTTPError as exc:
-        raise HTTPException(status_code=502, detail="Exercise image provider request failed.") from exc
+            raise HTTPException(status_code=429, detail="Exercise image provider rate limit reached.") from None
+        raise HTTPException(status_code=502, detail="Exercise image provider returned an error.") from None
+    except (httpx.HTTPError, ValueError):
+        raise HTTPException(status_code=502, detail="Exercise image unavailable.") from None
 
-    if response.status_code == 404:
-        raise HTTPException(status_code=404, detail="Exercise image not found.")
-    if response.status_code == 429:
-        raise HTTPException(status_code=429, detail="Exercise image provider rate limit reached.")
-    if response.status_code >= 400:
-        raise HTTPException(status_code=502, detail="Exercise image provider returned an error.")
 
-    content_type = response.headers.get("content-type", "image/gif")
-    write_cached_image(external_id, resolution, response.content, content_type)
-    return StreamingResponse(
-        iter([response.content]),
-        media_type=content_type,
-        headers={"Cache-Control": f"public, max-age={CACHE_MAX_AGE_SECONDS}"},
-    )
+def _cache_path(external_id: str, resolution: str) -> Path:
+    """Reuse existing image cache files without trusting caller-supplied file names."""
+
+    digest = hashlib.sha256(f"{external_id}:{resolution}".encode()).hexdigest()
+    return IMAGE_CACHE_DIR / f"{digest}.bin"
 
 
 def read_cached_image(external_id: str, resolution: str) -> tuple[bytes, str] | None:
-    """Return a cached image body and media type when this image was fetched before."""
+    """Discard old HTML, JSON, oversized or unreadable cache entries on the next fetch."""
 
-    content_path, metadata_path = cache_paths(external_id, resolution)
-    if not content_path.exists():
+    try:
+        with _cache_path(external_id, resolution).open("rb") as file:
+            content = file.read(MAX_IMAGE_BYTES + 1)
+    except OSError:
         return None
-    content_type = "image/gif"
-    if metadata_path.exists():
-        content_type = metadata_path.read_text(encoding="utf-8").strip() or content_type
-    return content_path.read_bytes(), content_type
+    kind = image_type(content)
+    return (content, kind) if kind else None
 
 
 def write_cached_image(external_id: str, resolution: str, content: bytes, content_type: str) -> None:
-    """Persist provider images so browsing exercise lists does not exhaust RapidAPI quota."""
+    """Cache validated exercise images only, without copying provider-controlled headers."""
 
-    if not content:
+    if image_type(content) != content_type:
         return
     IMAGE_CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    content_path, metadata_path = cache_paths(external_id, resolution)
-    content_path.write_bytes(content)
-    metadata_path.write_text(content_type, encoding="utf-8")
-
-
-def cache_paths(external_id: str, resolution: str) -> tuple[Path, Path]:
-    """Build stable cache paths without trusting provider ids as file names."""
-
-    digest = hashlib.sha256(f"{external_id}:{resolution}".encode("utf-8")).hexdigest()
-    return IMAGE_CACHE_DIR / f"{digest}.bin", IMAGE_CACHE_DIR / f"{digest}.type"
+    _cache_path(external_id, resolution).write_bytes(content)
 
 
 def reserve_provider_miss() -> bool:

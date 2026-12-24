@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { directMediaUrl, loadProxyImage, type MediaFailure } from '../lib/exerciseMedia'
+import { supabase } from '../lib/supabase'
 
 type ExerciseMediaProps = {
   src: string | string[] | null
@@ -11,85 +13,106 @@ type ExerciseMediaProps = {
   decoding?: 'async' | 'auto' | 'sync'
 }
 
-const apiUrl = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '')
+async function sessionToken() {
+  const { data, error } = await supabase.auth.getSession()
+  return error ? undefined : data.session?.access_token
+}
 
-export function ExerciseMedia({
-  src,
+export function ExerciseMedia({ src, ...props }: ExerciseMediaProps) {
+  const sources = [...new Set((Array.isArray(src) ? src : [src]).filter((url): url is string => Boolean(url)))]
+  if (!sources.length) return props.fallback
+  return <MediaSources key={JSON.stringify(sources)} {...props} sources={sources} />
+}
+
+function MediaSources({
+  sources,
   alt,
-  fallback,
   className,
   videoClassName = className,
   controls = false,
   loading = 'lazy',
   decoding,
-}: ExerciseMediaProps) {
-  const containerRef = useRef<HTMLSpanElement | null>(null)
-  const [failedIndex, setFailedIndex] = useState(0)
-  const [isInView, setIsInView] = useState(loading === 'eager')
-  const sources = normalizeSources(src)
-  const sourceKey = sources.join('\n')
-  const resolvedUrl = resolveMediaUrl(sources[failedIndex] ?? null)
-  const shouldLoad = loading === 'eager' || isInView
-  const mediaUrl = !shouldLoad ? null : resolvedUrl
-  const isVideo = Boolean(mediaUrl && /\.(mp4|webm|mov)(\?|#|$)/i.test(mediaUrl))
+}: Omit<ExerciseMediaProps, 'src'> & { sources: string[] }) {
+  const placeholder = useRef<HTMLSpanElement>(null)
+  const [visible, setVisible] = useState(loading === 'eager')
+  const [index, setIndex] = useState(0)
+  const [image, setImage] = useState<string | null>(null)
+  const [failure, setFailure] = useState<MediaFailure>('unavailable')
+  const source = sources[index]
+  const direct = source && directMediaUrl(source)
 
   useEffect(() => {
-    setFailedIndex(0)
-    setIsInView(loading === 'eager')
-  }, [loading, sourceKey])
-
-  useEffect(() => {
-    if (!resolvedUrl || loading === 'eager' || isInView) return
-    const element = containerRef.current
-    if (!element) return
+    const element = placeholder.current
+    if (visible || !element) return
     if (!('IntersectionObserver' in window)) {
-      setIsInView(true)
+      setVisible(true)
       return
     }
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry?.isIntersecting) return
-        setIsInView(true)
-        observer.disconnect()
-      },
-      { rootMargin: '0px' },
-    )
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting) setVisible(true)
+    })
     observer.observe(element)
     return () => observer.disconnect()
-  }, [isInView, loading, resolvedUrl])
+  }, [visible])
 
-  if (!mediaUrl) return <span ref={containerRef}>{fallback}</span>
+  function advance(reason: MediaFailure) {
+    setFailure(reason)
+    setImage(null)
+    setIndex((i) => i + 1)
+  }
 
-  return isVideo ? (
+  useEffect(() => {
+    if (!visible || !source || direct) return
+    const controller = new AbortController()
+    let objectUrl: string | undefined
+    loadProxyImage(source, import.meta.env.VITE_API_URL, sessionToken, controller.signal)
+      .then((result) => {
+        if (controller.signal.aborted) return
+        if (typeof result === 'string') return advance(result)
+        objectUrl = URL.createObjectURL(result)
+        setImage(objectUrl)
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) advance('unavailable')
+      })
+    return () => {
+      controller.abort()
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [direct, source, visible])
+
+  if (!source) {
+    if (!controls) return <span>{failure === 'limited' ? 'Limit reached' : 'Unavailable'}</span>
+    const messages = {
+      limited: 'Image request limit reached. Try again later.',
+      missing: 'No demonstration found for this exercise.',
+      unavailable: 'The demonstration could not load.',
+    }
+    return <div className="p-4 text-center text-sm text-text-muted" role="status">{messages[failure]}</div>
+  }
+
+  const url = direct || image
+  if (!visible || !url) {
+    return <span ref={placeholder} className="block min-h-8 w-full" aria-busy="true" />
+  }
+  return direct && /\.(mp4|webm|mov)(\?|#|$)/i.test(direct) ? (
     <video
-      src={mediaUrl}
+      src={direct}
       controls={controls}
       preload="metadata"
-      onError={() => setFailedIndex((current) => current + 1)}
+      onError={() => advance('unavailable')}
       className={videoClassName}
       aria-label={alt}
     />
   ) : (
     <img
-      src={mediaUrl}
+      src={url}
       alt={alt}
       loading={loading}
       decoding={decoding}
-      onError={() => setFailedIndex((current) => current + 1)}
+      referrerPolicy="no-referrer"
+      onError={() => advance('unavailable')}
       className={className}
     />
   )
-}
-
-function normalizeSources(src: string | string[] | null): string[] {
-  if (!src) return []
-  const sources = Array.isArray(src) ? src : [src]
-  return sources.filter(Boolean)
-}
-
-function resolveMediaUrl(src: string | null): string | null {
-  if (!src) return null
-  if (apiUrl && src.startsWith('/api/')) return `${apiUrl}${src.slice('/api'.length)}`
-  return src
 }

@@ -28,12 +28,11 @@ import { authCallbackHasError, clearSensitiveAuthUrl, loginCallbackNotice, clear
 import { cancelPendingGoogleSignIn } from './lib/googleAuth'
 import { estimatedOneRepMax } from './lib/performance'
 import { getRecoveryClient } from './lib/recoveryAuth'
+import { loadExerciseCatalog } from './lib/exerciseCatalog'
 import { supabase } from './lib/supabase'
 import { formatRoutineTarget, parseRoutineTarget } from './lib/training'
 import type { Exercise, Routine, RoutineExercise, Workout, WorkoutExercise, WorkoutSet } from './lib/types'
 
-const EXERCISE_COLUMNS =
-  'id, external_id, source, user_id, name, normalized_name, primary_muscle, secondary_muscles, body_part, equipment, movement_category, instructions, image_url, animation_url, thumbnail_url, is_custom, is_active'
 const WORKOUT_COLUMNS = 'id, user_id, name, started_at, completed_at, notes'
 const WORKOUT_EXERCISE_COLUMNS = 'id, workout_id, exercise_id, exercise_order'
 const WORKOUT_SET_COLUMNS = 'id, workout_exercise_id, set_order, reps, weight, is_completed, notes, completed_at'
@@ -366,7 +365,7 @@ function SessionApp({ session }: { session: Session }) {
       { data: workoutRows, error: workoutError },
       { data: routineRows, error: routineError },
     ] = await Promise.all([
-      supabase.from('exercises').select(EXERCISE_COLUMNS).eq('is_active', true).order('name'),
+      loadExerciseCatalog(supabase),
       supabase.from('workouts').select(WORKOUT_COLUMNS).order('started_at', { ascending: false }),
       supabase.from('routines').select(ROUTINE_COLUMNS).order('created_at', { ascending: false }),
     ])
@@ -378,7 +377,7 @@ function SessionApp({ session }: { session: Session }) {
       return
     }
 
-    const loadedExercises = (exerciseRows ?? []) as Exercise[]
+    const loadedExercises = exerciseRows ?? []
     const loadedWorkouts = (workoutRows ?? []) as Workout[]
     const loadedRoutines = (routineRows ?? []) as Routine[]
 

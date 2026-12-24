@@ -163,7 +163,7 @@ function WorkoutDetails({ details }: { details: WorkoutDetail[] }) {
         {details.map((detail, index) => (
           <div key={`${detail.exercise?.id ?? 'unknown'}-${index}`} className="rounded-card border border-app-border bg-surface-input p-3">
             <h3 className="truncate font-semibold">{detail.exercise?.name ?? 'Unknown exercise'}</h3>
-            <p className="mt-1 text-xs text-text-muted">{detail.exercise?.equipment ?? 'No equipment'}</p>
+            {detail.exercise?.equipment ? <p className="mt-1 text-xs text-text-muted">{detail.exercise.equipment}</p> : null}
             <div className="mt-3 space-y-2">
               {detail.sets.length ? (
                 detail.sets.map((set) => (

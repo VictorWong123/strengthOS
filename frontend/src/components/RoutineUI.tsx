@@ -206,7 +206,7 @@ export function RoutineEditor({
                 <span className="mt-1 text-sm font-medium text-text-secondary">{index + 1}</span>
                 <div className="min-w-0 flex-1">
                   <h4 className="break-words text-lg font-semibold">{item.exercise?.name ?? 'Unknown exercise'}</h4>
-                  <p className="mt-1 text-sm text-text-secondary">{item.exercise?.equipment ?? 'No equipment'}</p>
+                  {item.exercise?.equipment ? <p className="mt-1 text-sm text-text-secondary">{item.exercise.equipment}</p> : null}
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

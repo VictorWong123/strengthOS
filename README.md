@@ -93,6 +93,16 @@ python -m app.scripts.sync_exercises
 
 Use `EXERCISE_API_PROVIDER=seed` for the bundled local catalog. Use `EXERCISE_API_PROVIDER=exercisedb` only when `EXERCISE_API_KEY` and `EXERCISE_API_HOST` are configured. The sync upserts by `(source, external_id)`, records sync runs, logs failed records, and preserves existing workout relationships.
 
+### Exercise instructions and demonstrations
+
+The app reads instructions from the signed-in user's visible Supabase catalog. A missing GIF does not prevent steps from appearing. The built-in seed catalog can run offline from ExerciseDB and contains no GIFs of its own.
+
+Deploy the frontend before enabling the authenticated image route on the backend. Set `VITE_API_URL` to the HTTPS origin of your own backend, and set `FRONTEND_URL` on the backend to the exact frontend origin for CORS. Local Vite can proxy `/api` when `VITE_API_URL` is unset. The backend verifies the app session with `SUPABASE_URL` and `SUPABASE_ANON_KEY`. Only the backend sends the RapidAPI key to ExerciseDB.
+
+For a catalog synced before support for the singular `target`, `equipment` and `bodyPart` fields, run the sync command above from the configured backend once. It writes shared exercise and alias rows. Missing provider fields leave existing instructions and labels intact. Check the sync counters and inspect a known exercise such as `0047` before scheduling another run.
+
+To verify images, open a workout while signed in and select an exercise. Inspect the status and content type of the `/exercise-images/{id}` response. A 401 indicates a missing or expired app session. A 429 can come from the daily cache-miss limit or ExerciseDB. A 502 indicates a failed or invalid provider response. A 503 indicates unavailable configuration or quota storage. Avoid copying authorization headers into reports.
+
 ## MCP
 
 strengthOS exposes a remote MCP server for workout analytics and idempotent workout imports.

@@ -2,9 +2,11 @@ import base64
 import json
 import shutil
 from pathlib import Path
-from typing import Self
+from typing import ClassVar, Self
 
+import httpx
 import pytest
+import respx
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
@@ -192,51 +194,43 @@ async def test_exercisedb_provider_falls_back_to_body_part_endpoints(
     )
 
 
+GIF = base64.b64decode("R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==")
+IMAGE_ENDPOINT = "https://exercisedb.p.rapidapi.com/image"
+
+
 @pytest.mark.asyncio
 async def test_exercise_image_proxy_streams_provider_gif(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
-    settings = make_settings(
-        exercise_api_key=SecretStr("rapidapi-key"),
-        exercise_api_host="exercisedb.p.rapidapi.com",
-    )
-    FakeAsyncClient.requests = []
-    FakeAsyncClient.statuses = [200]
-    FakeAsyncClient.pages = [b"GIF89a"]
-    cache_dir = Path("pytest-cache-files-exercise-images-stream")
-    shutil.rmtree(cache_dir, ignore_errors=True)
+    settings = make_settings(exercise_api_key=SecretStr("rapidapi-key"))
     monkeypatch.setattr(exercise_images, "get_settings", lambda: settings)
-    monkeypatch.setattr(exercise_images, "IMAGE_CACHE_DIR", cache_dir)
-    monkeypatch.setattr("app.routers.exercise_images.httpx.AsyncClient", FakeAsyncClient)
-
-    try:
+    monkeypatch.setattr(exercise_images, "IMAGE_CACHE_DIR", tmp_path)
+    with respx.mock as mock:
+        image = mock.get(IMAGE_ENDPOINT, params={"exerciseId": "0001", "resolution": "180"})
+        image.respond(200, content=GIF, headers={"Content-Type": "image/gif"})
         response = await exercise_images.get_exercise_image("0001", "180")
-    finally:
-        shutil.rmtree(cache_dir, ignore_errors=True)
+        assert image.call_count == 1
+        assert image.calls[0].request.headers["x-rapidapi-key"] == "rapidapi-key"
+        assert "authorization" not in image.calls[0].request.headers
 
     assert response.media_type == "image/gif"
-    assert FakeAsyncClient.requests[0]["url"] == "https://exercisedb.p.rapidapi.com/image"
-    assert FakeAsyncClient.requests[0]["params"] == {"exerciseId": "0001", "resolution": "180"}
+    assert response.body == GIF
+    assert response.headers["X-Content-Type-Options"] == "nosniff"
+    assert "private" in response.headers["cache-control"]
+    assert "x-rapidapi-key" not in response.headers
 
 
 @pytest.mark.asyncio
 async def test_exercise_image_proxy_serves_cached_image_without_provider(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
-    settings = make_settings()
-    cache_dir = Path("pytest-cache-files-exercise-images-cached")
-    shutil.rmtree(cache_dir, ignore_errors=True)
-    monkeypatch.setattr(exercise_images, "get_settings", lambda: settings)
-    monkeypatch.setattr(exercise_images, "IMAGE_CACHE_DIR", cache_dir)
-    exercise_images.write_cached_image("0001", "180", b"GIF89a", "image/gif")
-
-    try:
-        response = await exercise_images.get_exercise_image("0001", "180")
-    finally:
-        shutil.rmtree(cache_dir, ignore_errors=True)
+    monkeypatch.setattr(exercise_images, "get_settings", lambda: make_settings())
+    monkeypatch.setattr(exercise_images, "IMAGE_CACHE_DIR", tmp_path)
+    exercise_images.write_cached_image("0001", "180", GIF, "image/gif")
+    response = await exercise_images.get_exercise_image("0001", "180")
 
     assert response.media_type == "image/gif"
-    assert response.body == b"GIF89a"
+    assert response.body == GIF
 
 
 @pytest.mark.asyncio
@@ -266,28 +260,28 @@ async def test_exercise_image_proxy_caps_daily_provider_cache_misses(
 
 
 @pytest.mark.asyncio
-async def test_exercise_image_proxy_surfaces_provider_rate_limit(
-    monkeypatch: pytest.MonkeyPatch,
+@pytest.mark.parametrize(
+    ("status", "expected"),
+    [(429, 429), (404, 404), (403, 502), (302, 502), (500, 502)],
+)
+async def test_exercise_image_proxy_surfaces_provider_failures_without_retrying_or_leaking(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, status: int, expected: int,
 ) -> None:
-    settings = make_settings(
-        exercise_api_key=SecretStr("rapidapi-key"),
-        exercise_api_host="exercisedb.p.rapidapi.com",
-    )
-
-    class RateLimitedExerciseDBClient:
-        def __init__(self, _settings: Settings) -> None:
-            return None
-
-        async def get(self, *_args: object, **_kwargs: object) -> FakeResponse:
-            return FakeResponse(b"rate limited", 429)
-
+    settings = make_settings(exercise_api_key=SecretStr("rapidapi-key"))
     monkeypatch.setattr(exercise_images, "get_settings", lambda: settings)
-    monkeypatch.setattr(exercise_images, "ExerciseDBClient", RateLimitedExerciseDBClient)
+    monkeypatch.setattr(exercise_images, "IMAGE_CACHE_DIR", tmp_path)
 
-    with pytest.raises(HTTPException) as exc_info:
-        await exercise_images.get_exercise_image("0001", "180")
+    with respx.mock as mock:
+        upstream = mock.get(IMAGE_ENDPOINT).respond(
+            status, text="sensitive response", headers={"Location": "https://untrusted.invalid"}
+        )
+        with pytest.raises(HTTPException) as exc_info:
+            await exercise_images.get_exercise_image("0001", "180")
+        assert upstream.call_count == len(mock.calls) == 1
 
-    assert exc_info.value.status_code == 429
+    assert exc_info.value.status_code == expected
+    assert "sensitive" not in exc_info.value.detail
+    assert not list(tmp_path.glob("*.bin"))
 
 
 @pytest.mark.asyncio
@@ -321,17 +315,17 @@ class FakeResponse:
 
 
 class FakeAsyncClient:
-    requests: list[dict[str, object]] = []
-    pages: list[list[dict[str, object]]] = []
-    statuses: list[int] = []
-    auth_payload: dict[str, object] = {"id": "user-1", "email": "user@example.com"}
+    requests: ClassVar[list[dict[str, object]]] = []
+    pages: ClassVar[list[list[dict[str, object]]]] = []
+    statuses: ClassVar[list[int]] = []
+    auth_payload: ClassVar[dict[str, object]] = {"id": "user-1", "email": "user@example.com"}
     auth_status_code = 200
     closed = False
 
     def __init__(self, **kwargs: object) -> None:
         self.kwargs = kwargs
 
-    async def __aenter__(self) -> "FakeAsyncClient":
+    async def __aenter__(self) -> Self:
         return self
 
     async def __aexit__(self, *_exc_info: object) -> None:
@@ -699,14 +693,14 @@ async def test_verify_supabase_token_rejects_missing_user_id(
 
 
 class FakeSupabaseService:
-    instances: list["FakeSupabaseService"] = []
+    instances: ClassVar[list["FakeSupabaseService"]] = []
 
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
         self.calls: list[dict[str, object]] = []
         self.instances.append(self)
 
-    async def __aenter__(self) -> "FakeSupabaseService":
+    async def __aenter__(self) -> Self:
         return self
 
     async def __aexit__(self, *_exc_info: object) -> None:
@@ -793,16 +787,19 @@ def test_validate_days_rejects_out_of_range_values() -> None:
         validate_days(3651)
 
 
-def test_safe_error_message_is_bounded_and_has_fallback() -> None:
+def test_sync_error_message_omits_sensitive_values() -> None:
     assert safe_error_message(RuntimeError("")) == "RuntimeError"
-    assert len(safe_error_message(RuntimeError("x" * 600))) == 500
+    assert safe_error_message(RuntimeError("sensitive response")) == "RuntimeError"
+    request = httpx.Request("GET", "https://example.invalid/?key=redacted")
+    error = httpx.HTTPStatusError("private", request=request, response=httpx.Response(429))
+    assert safe_error_message(error) == "HTTP 429"
 
 
 class FakeTrainingRepository:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
 
-    async def __aenter__(self) -> "FakeTrainingRepository":
+    async def __aenter__(self) -> Self:
         return self
 
     async def __aexit__(self, *_exc_info: object) -> None:

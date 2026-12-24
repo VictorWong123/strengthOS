@@ -1,12 +1,32 @@
 """Shared ExerciseDB HTTP helpers."""
 
 import asyncio
+import re
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 
 import httpx
 
 from app.config import Settings
+
+EXERCISEDB_ID_PATTERN = re.compile(r"[A-Za-z0-9_-]{1,64}")
+MAX_IMAGE_BYTES = 20 * 1024 * 1024
+
+
+def image_type(content: bytes) -> str | None:
+    """Recognize supported raster files without trusting upstream or cached headers."""
+
+    if len(content) < 14 or len(content) > MAX_IMAGE_BYTES:
+        return None
+    if content.startswith((b"GIF87a", b"GIF89a")) and content.endswith(b";"):
+        return "image/gif"
+    if content.startswith(b"\x89PNG\r\n\x1a\n") and content.endswith(b"IEND\xae\x42\x60\x82"):
+        return "image/png"
+    if content.startswith(b"\xff\xd8\xff") and content.endswith(b"\xff\xd9"):
+        return "image/jpeg"
+    if content.startswith(b"RIFF") and content[8:12] == b"WEBP":
+        return "image/webp"
+    return None
 
 
 class ExerciseDBClient:
@@ -17,6 +37,11 @@ class ExerciseDBClient:
 
         self.settings = settings
         self.base_url = settings.exercise_api_base_url.rstrip("/")
+        if (
+            self.base_url != f"https://{settings.exercise_api_host}"
+            or not re.fullmatch(r"[a-z0-9-]+\.p\.rapidapi\.com", settings.exercise_api_host)
+        ):
+            raise ValueError("ExerciseDB requires a matching HTTPS RapidAPI host and base URL.")
         self.headers = {
             "x-rapidapi-host": settings.exercise_api_host,
             "x-rapidapi-key": settings.exercise_api_key.get_secret_value(),
@@ -48,6 +73,33 @@ class ExerciseDBClient:
             )
             await asyncio.sleep(retry_after)
             retries += 1
+
+    async def get_image(
+        self, client: httpx.AsyncClient, external_id: str, resolution: str
+    ) -> tuple[bytes, str]:
+        """Fetch one bounded image. Do not retry quota errors or forward keys on redirects."""
+
+        async with client.stream(
+            "GET",
+            f"{self.base_url}/image",
+            params={"exerciseId": external_id, "resolution": resolution},
+            headers={**self.headers, "accept-encoding": "identity"},
+            follow_redirects=False,
+        ) as response:
+            response.raise_for_status()
+            if response.status_code != 200 or response.headers.get("content-encoding", "identity") != "identity":
+                raise ValueError("Unexpected ExerciseDB image response.")
+            body = bytearray()
+            async for chunk in response.aiter_bytes():
+                if len(body) + len(chunk) > MAX_IMAGE_BYTES:
+                    raise ValueError("ExerciseDB image is too large.")
+                body.extend(chunk)
+            content = bytes(body)
+            kind = image_type(content)
+            declared = response.headers.get("content-type", "").split(";")[0].strip().lower()
+            if not kind or declared not in ("", "application/octet-stream", kind):
+                raise ValueError("Invalid ExerciseDB image.")
+            return content, kind
 
 
 def retry_after_seconds(header_value: str | None, max_delay_seconds: int) -> int:

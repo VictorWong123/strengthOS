@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime
 
+import httpx
 from pydantic import BaseModel
 
 from app.config import Settings
@@ -31,7 +32,7 @@ def utc_now() -> str:
 def exercise_to_row(exercise: ProviderExercise, source: str) -> dict[str, object]:
     """Convert a provider exercise into a Supabase exercises row."""
 
-    return {
+    row: dict[str, object] = {
         "external_id": exercise.external_id,
         "source": source,
         "user_id": None,
@@ -49,6 +50,16 @@ def exercise_to_row(exercise: ProviderExercise, source: str) -> dict[str, object
         "is_custom": False,
         "is_active": True,
     }
+    # PostgREST merges the submitted columns on conflict. Omit absent data so a
+    # partial response cannot erase existing labels, instructions or media.
+    if source == "exercisedb":
+        for column in (
+            "primary_muscle", "secondary_muscles", "body_part", "equipment",
+            "movement_category", "instructions", "image_url", "thumbnail_url", "animation_url",
+        ):
+            if not row[column]:
+                del row[column]
+    return row
 
 
 async def sync_catalog(settings: Settings) -> ExerciseSyncResult:
@@ -72,12 +83,12 @@ async def sync_catalog(settings: Settings) -> ExerciseSyncResult:
         try:
             exercises = await provider.list_exercises()
             fetched_count = len(exercises)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - sanitize all provider failures before reporting.
             failed_count = 1
             message = safe_error_message(exc)
-            await _log_failure(supabase, sync_run_id, None, None, exc)
+            await _log_failure(supabase, sync_run_id, None, exc)
             await _finish_run(supabase, sync_run_id, "failed", fetched_count, upserted_count, failed_count, message)
-            raise
+            raise RuntimeError(f"Exercise catalog fetch failed ({message}).") from None
 
         for exercise in exercises:
             try:
@@ -97,13 +108,12 @@ async def sync_catalog(settings: Settings) -> ExerciseSyncResult:
                 ]
                 if alias_rows:
                     await supabase.upsert("exercise_aliases", alias_rows, "exercise_id,normalized_alias")
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - isolate failures to the current record.
                 failed_count += 1
                 await _log_failure(
                     supabase,
                     sync_run_id,
                     exercise.external_id,
-                    exercise_to_row(exercise, provider.source),
                     exc,
                 )
 
@@ -113,8 +123,7 @@ async def sync_catalog(settings: Settings) -> ExerciseSyncResult:
                 supabase,
                 sync_run_id,
                 failure.get("external_id"),
-                failure.get("payload"),
-                RuntimeError(failure.get("error", "Provider record failed normalization.")),
+                ValueError("Invalid provider record."),
             )
 
         status = "completed_with_errors" if failed_count else "completed"
@@ -130,17 +139,17 @@ async def sync_catalog(settings: Settings) -> ExerciseSyncResult:
 
 
 def safe_error_message(exc: Exception) -> str:
-    """Return a bounded exception summary suitable for persistent sync logs."""
+    """Keep exception text, URLs, headers and response bodies out of sync logs."""
 
-    message = str(exc).strip() or exc.__class__.__name__
-    return message[:500]
+    if isinstance(exc, httpx.HTTPStatusError):
+        return f"HTTP {exc.response.status_code}"
+    return type(exc).__name__
 
 
 async def _log_failure(
     supabase: SupabaseService,
     sync_run_id: str,
     external_id: str | None,
-    payload: dict[str, object] | None,
     exc: Exception,
 ) -> None:
     """Persist one provider record failure without aborting the sync."""
@@ -150,7 +159,6 @@ async def _log_failure(
         {
             "sync_run_id": sync_run_id,
             "external_id": external_id,
-            "payload": payload,
             "error_message": safe_error_message(exc),
         },
     )

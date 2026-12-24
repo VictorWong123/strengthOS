@@ -35,7 +35,7 @@ export function ExerciseDetails({ exercise, sets, open = true, onClose, action }
           <div className="min-w-0">
             <h2 id={titleId} className="text-2xl font-semibold">{exercise.name}</h2>
             <div className="mt-2 flex flex-wrap gap-2">
-              <Badge className="bg-surface-blue text-accent-blue">{exercise.equipment ?? 'No equipment'}</Badge>
+              {exercise.equipment ? <Badge className="bg-surface-blue text-accent-blue">{exercise.equipment}</Badge> : null}
               {exercise.primary_muscle ? <Badge>{exercise.primary_muscle}</Badge> : null}
               {exercise.secondary_muscles.map((muscle) => (
                 <Badge key={muscle}>{muscle}</Badge>
@@ -46,12 +46,13 @@ export function ExerciseDetails({ exercise, sets, open = true, onClose, action }
         </div>
         <div className="overflow-hidden rounded-card border border-app-border bg-surface-input">
           <ExerciseMedia
-            src={[exercise.animation_url, exercise.image_url].filter(Boolean) as string[]}
+            src={[exercise.animation_url, exercise.image_url, exercise.thumbnail_url].filter(Boolean) as string[]}
             alt={`${exercise.name} demonstration`}
+            loading="eager"
             controls
             className="max-h-96 w-full object-contain"
             videoClassName="max-h-96 w-full bg-surface-card object-contain"
-            fallback={<div className="flex h-48 items-center justify-center text-sm text-text-muted">No provider media available.</div>}
+            fallback={<div className="p-4 text-center text-sm text-text-muted">No demonstration available.</div>}
           />
         </div>
         <div>

@@ -31,7 +31,7 @@ export function ExerciseSummary({
         <span className="block break-words font-semibold text-text-primary">{exercise.name}</span>
         <span className="mt-1 flex flex-wrap gap-1">
           {exercise.primary_muscle ? <Badge>{exercise.primary_muscle}</Badge> : null}
-          <Badge className="bg-surface-blue text-accent-blue">{exercise.equipment ?? 'No equipment'}</Badge>
+          {exercise.equipment ? <Badge className="bg-surface-blue text-accent-blue">{exercise.equipment}</Badge> : null}
         </span>
         {detail ? <span className="mt-1 block text-xs text-text-muted">{detail}</span> : null}
       </button>
@@ -49,7 +49,7 @@ function ExerciseThumbnail({ exercise, onOpenDetails }: { exercise: Exercise; on
       aria-label={`Open ${exercise.name} details`}
     >
       <ExerciseMedia
-        src={exercise.thumbnail_url}
+        src={exercise.thumbnail_url ?? exercise.image_url}
         alt={`${exercise.name} thumbnail`}
         decoding="async"
         className="h-full w-full object-cover"

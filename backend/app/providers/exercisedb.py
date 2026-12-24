@@ -7,8 +7,28 @@ import httpx
 
 from app.config import Settings
 from app.providers.base import ExerciseProvider, ProviderExercise
-from app.providers.exercisedb_client import ExerciseDBClient
+from app.providers.exercisedb_client import EXERCISEDB_ID_PATTERN, ExerciseDBClient
 from app.providers.normalization import titleish
+
+
+def _text_list(value: object) -> list[str]:
+    """Accept a single step or a list without splitting a string into characters."""
+
+    if isinstance(value, str):
+        value = [value]
+    if not isinstance(value, list):
+        return []
+    return [s.strip() for s in value if isinstance(s, str) and s.strip()]
+
+
+def _label(item: dict[str, Any], *keys: str) -> str | None:
+    """Read the first nonempty label from the current or legacy field names."""
+
+    for key in keys:
+        values = _text_list(item.get(key))
+        if values:
+            return titleish(values[0])
+    return None
 
 
 class ExerciseDBProvider(ExerciseProvider):
@@ -46,7 +66,7 @@ class ExerciseDBProvider(ExerciseProvider):
         response.raise_for_status()
         payload = response.json()
         if not isinstance(payload, list):
-            raise ValueError("ExerciseDB bodyPartList response must be a list.")
+            raise TypeError("ExerciseDB bodyPartList response must be a list.")
 
         exercises_by_external_id: dict[str, ProviderExercise] = {}
         for body_part in payload:
@@ -87,10 +107,10 @@ class ExerciseDBProvider(ExerciseProvider):
 
             response.raise_for_status()
             page = response.json()
+            if not isinstance(page, list):
+                raise TypeError("ExerciseDB exercise list response must be a list.")
             if not page:
                 break
-            if not isinstance(page, list):
-                raise ValueError("ExerciseDB exercise list response must be a list.")
             new_count = 0
             for item in page:
                 try:
@@ -100,15 +120,11 @@ class ExerciseDBProvider(ExerciseProvider):
                     seen_external_ids.add(exercise.external_id)
                     exercises.append(exercise)
                     new_count += 1
-                except Exception as exc:
-                    payload = item if isinstance(item, dict) else {"value": item}
-                    self.failures.append(
-                        {
-                            "external_id": payload.get("exerciseId") or payload.get("id"),
-                            "payload": payload,
-                            "error": str(exc),
-                        }
-                    )
+                except (ValueError, TypeError):
+                    raw = item if isinstance(item, dict) else {}
+                    identifier = str(raw.get("exerciseId") or raw.get("id") or "")
+                    valid_id = identifier if EXERCISEDB_ID_PATTERN.fullmatch(identifier) else None
+                    self.failures.append({"external_id": valid_id})
             if new_count == 0:
                 break
             offset += len(page)
@@ -118,6 +134,8 @@ class ExerciseDBProvider(ExerciseProvider):
     async def get_exercise(self, external_id: str) -> ProviderExercise | None:
         """Fetch a single ExerciseDB exercise by external ID."""
 
+        if not EXERCISEDB_ID_PATTERN.fullmatch(external_id):
+            raise ValueError("Invalid exercise id.")
         async with httpx.AsyncClient(timeout=30) as client:
             response = await self.client.get(client, f"/exercises/exercise/{external_id}")
             if response.status_code == 404:
@@ -155,27 +173,24 @@ class ExerciseDBProvider(ExerciseProvider):
     def _normalize(self, item: dict[str, Any]) -> ProviderExercise:
         """Map ExerciseDB V2 fields into the provider-neutral model."""
 
-        external_id = item.get("exerciseId") or item.get("id")
+        if not isinstance(item, dict):
+            raise TypeError("Invalid ExerciseDB record.")
+        external_id = str(item.get("exerciseId") or item.get("id") or "")
         name = item.get("name")
-        if not external_id or not name:
-            raise ValueError("ExerciseDB record is missing exerciseId/id or name.")
-        external_id = str(external_id)
-        equipments = item.get("equipments") or ([item["equipment"]] if item.get("equipment") else [])
-        body_parts = item.get("bodyParts") or ([item["bodyPart"]] if item.get("bodyPart") else [])
-        target_muscles = item.get("targetMuscles") or ([item["target"]] if item.get("target") else [])
-        secondary_muscles = item.get("secondaryMuscles") or []
+        if not EXERCISEDB_ID_PATTERN.fullmatch(external_id) or not isinstance(name, str) or not name.strip():
+            raise ValueError("Invalid ExerciseDB id or name.")
+        secondary_muscles = _text_list(item.get("secondaryMuscles"))
+        # Never publish third-party URLs or signed query parameters in the shared catalog.
         image_url = f"/api/exercise-images/{external_id}?resolution=180"
-        video_url = item.get("videoUrl")
         return ProviderExercise(
             external_id=external_id,
-            name=str(name),
-            primary_muscle=titleish(target_muscles[0] if target_muscles else None),
+            name=name.strip(),
+            primary_muscle=_label(item, "targetMuscles", "target", "targetMuscle"),
             secondary_muscles=[titleish(muscle) or muscle for muscle in secondary_muscles],
-            body_part=titleish(body_parts[0] if body_parts else None),
-            equipment=titleish(equipments[0] if equipments else None),
-            movement_category=titleish(item.get("exerciseType")),
-            instructions=list(item.get("instructions") or []),
+            body_part=_label(item, "bodyParts", "bodyPart"),
+            equipment=_label(item, "equipments", "equipment"),
+            movement_category=_label(item, "exerciseType"),
+            instructions=_text_list(item.get("instructions")),
             image_url=image_url,
-            animation_url=video_url,
             thumbnail_url=image_url,
         )
