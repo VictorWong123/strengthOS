@@ -79,3 +79,9 @@
     overscroll-behavior: contain;
   }
 }
+
+@keyframes quest-pop {
+  0% { transform: scale(.7) rotate(-12deg); }
+  55% { transform: scale(1.22) rotate(8deg); }
+  100% { transform: scale(1) rotate(0); }
+}

@@ -1,5 +1,8 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import type { Exercise, Workout, WorkoutExercise, WorkoutSet } from '../lib/types'
+import { HomeAvatar } from './quests/HomeAvatar'
+import { Points } from './quests/Points'
+import type { Quests } from './quests/useQuests'
 import { BottomSheet, MetricCard, MobileHeader, SurfaceCard, TextButton } from './ui'
 
 type WeeklySummary = {
@@ -16,6 +19,7 @@ type HomePageProps = {
   sets: WorkoutSet[]
   exerciseById: Map<string, Exercise>
   weeklySummary: WeeklySummary
+  quests: Quests
   onOpenProfile: () => void
 }
 
@@ -31,6 +35,7 @@ export function HomePage({
   sets,
   exerciseById,
   weeklySummary,
+  quests,
   onOpenProfile,
 }: HomePageProps) {
   const [selectedWorkout, setSelectedWorkout] = useState<Workout | null>(null)
@@ -41,6 +46,9 @@ export function HomePage({
     <div className="flex flex-col gap-4">
       <MobileHeader
         title={<h1 className="text-4xl font-bold tracking-tight">Home</h1>}
+        leftAction={quests.data ? (
+          <Points value={quests.data.balance} className="rounded-full bg-surface-warning px-2 py-1.5 text-xs min-[375px]:px-2.5 min-[375px]:text-sm" />
+        ) : null}
         rightAction={
           <TextButton className="bg-surface-card px-3 shadow-card" aria-label="Open profile" onClick={onOpenProfile}>
             Profile
@@ -48,6 +56,8 @@ export function HomePage({
         }
       />
       {banners}
+      <HomeAvatar quests={quests} onOpenProfile={onOpenProfile} />
+
       <SurfaceCard className="overflow-hidden p-0">
         <h2 className="px-4 pt-4 text-xl font-semibold">Weekly Summary</h2>
         <div className="mt-3 grid grid-cols-2 gap-px border-t border-app-border bg-app-border [&>div]:rounded-none [&>div]:bg-surface-card [&>div]:px-4">

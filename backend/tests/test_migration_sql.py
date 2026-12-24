@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 MIGRATIONS_DIR = Path(__file__).resolve().parents[2] / "supabase" / "migrations"
 FIRST_PARTY = "coalesce((select auth.jwt()) ? 'client_id', true) = false"
 
@@ -23,6 +22,7 @@ OAUTH_DATA_ACCESS_SQL = read_migration(
 DEFERRED_EXERCISE_REFERENCE_SQL = read_migration(
     "20261212194131_defer_exercise_reference_constraints.sql"
 )
+QUEST_SQL = compact_sql(read_migration("20261224204252_workout_quests_and_wardrobe.sql"))
 
 
 def test_workout_sets_update_policy_checks_new_owner() -> None:
@@ -80,13 +80,24 @@ def test_import_permissions_require_a_first_party_owner() -> None:
 
 
 def test_first_party_policy_guards_reads_and_writes_on_each_table() -> None:
-    protected_tables = """
-        profiles body_measurements progress_photos
-        exercises exercise_aliases exercise_cues routines routine_exercises
-        workouts workout_exercises workout_sets workout_operations
-        workout_import_identities exercise_import_identities workout_import_metadata
-        mcp_import_permissions
-    """.split()
+    protected_tables = [
+        "profiles",
+        "body_measurements",
+        "progress_photos",
+        "exercises",
+        "exercise_aliases",
+        "exercise_cues",
+        "routines",
+        "routine_exercises",
+        "workouts",
+        "workout_exercises",
+        "workout_sets",
+        "workout_operations",
+        "workout_import_identities",
+        "exercise_import_identities",
+        "workout_import_metadata",
+        "mcp_import_permissions",
+    ]
     sql = compact_sql(OAUTH_DATA_ACCESS_SQL)
     for table in protected_tables:
         scope = f"on public.{table} as restrictive for all to authenticated"
@@ -142,3 +153,37 @@ def test_exercise_references_are_deferred_without_changing_delete_behavior() -> 
     assert "delete from" not in DEFERRED_EXERCISE_REFERENCE_SQL
     assert "update " not in DEFERRED_EXERCISE_REFERENCE_SQL
     assert "insert into" not in DEFERRED_EXERCISE_REFERENCE_SQL
+
+
+def test_quest_data_is_private_to_first_party_accounts() -> None:
+    assert "add column gender text check (gender in ('male', 'female'))" in QUEST_SQL
+    for table in ("goals", "awards", "wardrobes"):
+        assert f"alter table quest_private.{table} enable row level security;" in QUEST_SQL
+    revoke = "revoke all on all tables in schema quest_private from public, anon, authenticated;"
+    assert revoke in QUEST_SQL
+    for schema in ("public", "quest_private"):
+        rpc = f"{schema}.sync_workout_quests(text, text)"
+        assert f"revoke all on function {rpc} from public, anon, authenticated;" in QUEST_SQL
+        assert f"grant execute on function {rpc} to authenticated;" in QUEST_SQL
+    assert "security invoker set search_path = ''" in QUEST_SQL
+    assert "security definer set search_path = ''" in QUEST_SQL
+    assert "owner_id uuid := auth.uid()" in QUEST_SQL
+    assert "if owner_id is null or coalesce(auth.jwt() ? 'client_id', true)" in QUEST_SQL
+    assert QUEST_SQL.count("references auth.users(id) on delete cascade") == 2
+
+
+def test_quest_credits_and_spending_are_serialized_and_idempotent() -> None:
+    assert "primary key (user_id, cadence, period_start, target)" in QUEST_SQL
+    assert "on public.workouts (user_id, completed_at) where completed_at is not null" in QUEST_SQL
+    assert "from public.workouts where user_id = owner_id" in QUEST_SQL
+    assert "and completed_at <= now()" in QUEST_SQL
+    lock = QUEST_SQL.index("from quest_private.wardrobes where user_id = owner_id for update")
+    credit = QUEST_SQL.index(
+        "on conflict (user_id, cadence, period_start, target) do nothing returning points"
+    )
+    owned = QUEST_SQL.index("if not (p_item = any(wardrobe.owned))")
+    debit = QUEST_SQL.index("wardrobe.balance := wardrobe.balance - price")
+    assert lock < credit < owned < debit
+    assert "check (balance >= 0)" in QUEST_SQL
+    assert "check (top = any(owned))" in QUEST_SQL
+    assert "check (bottom = any(owned))" in QUEST_SQL

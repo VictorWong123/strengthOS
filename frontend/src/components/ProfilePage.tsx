@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
+import type { Gender } from '../lib/quests'
 import { supabase } from '../lib/supabase'
 import { Field, Input, MobileHeader, Pill, PrimaryButton, SecondaryButton, Select, SurfaceCard, Textarea, TextButton, type StatusMessage } from './ui'
 import { ConnectedAppsCard } from './ConnectedAppsCard'
 
-const PROFILE_COLUMNS = 'id, display_name, first_name, last_name, age, body_weight_lbs, height_inches, training_goal, training_experience, limitations'
+const PROFILE_COLUMNS = 'id, display_name, first_name, last_name, gender, age, body_weight_lbs, height_inches, training_goal, training_experience, limitations'
 const apiUrl = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '')
 
 type ProfilePageProps = {
@@ -19,6 +20,7 @@ type ProfileRow = {
   display_name: string | null
   first_name: string | null
   last_name: string | null
+  gender: Gender
   age: number | null
   body_weight_lbs: number | null
   height_inches: number | null
@@ -31,6 +33,7 @@ type ProfileDraft = {
   displayName: string
   firstName: string
   lastName: string
+  gender: Gender
   age: string
   bodyWeight: string
   heightFeet: string
@@ -44,6 +47,7 @@ const EMPTY_PROFILE_DRAFT: ProfileDraft = {
   displayName: '',
   firstName: '',
   lastName: '',
+  gender: null,
   age: '',
   bodyWeight: '',
   heightFeet: '',
@@ -213,6 +217,20 @@ export function ProfilePage({ session, banners, onNavigate, onStatus }: ProfileP
           </Field>
         </div>
         <div className="grid gap-3">
+          <Field label="Gender for avatar">
+            <Select
+              value={draft.gender ?? ''}
+              disabled={isLoading}
+              onChange={(event) => {
+                const gender = (event.target.value || null) as Gender
+                setDraft((current) => ({ ...current, gender }))
+              }}
+            >
+              <option value="">Unspecified</option>
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+            </Select>
+          </Field>
           <Field label="Experience">
             <Select
               value={draft.trainingExperience}
@@ -387,6 +405,7 @@ function profileToDraft(profile: ProfileRow): ProfileDraft {
     displayName: profile.display_name ?? '',
     firstName: profile.first_name ?? '',
     lastName: profile.last_name ?? '',
+    gender: profile.gender,
     age: profile.age === null ? '' : String(profile.age),
     bodyWeight: profile.body_weight_lbs === null ? '' : formatNumber(profile.body_weight_lbs),
     heightFeet,
@@ -433,6 +452,7 @@ function draftToProfilePayload(draft: ProfileDraft):
       display_name: displayNameFromDraft(draft),
       first_name: nullIfBlank(draft.firstName),
       last_name: nullIfBlank(draft.lastName),
+      gender: draft.gender,
       age,
       body_weight_lbs: bodyWeight,
       height_inches: totalHeight,

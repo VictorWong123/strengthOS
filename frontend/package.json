@@ -12,7 +12,8 @@
     "preview": "vite preview",
     "test:auth-flow": "node tests/authFlow.test.mjs",
     "test:return-to": "node tests/returnTo.test.mjs",
-    "test:exercises": "node tests/exerciseCatalog.test.mjs && node tests/exerciseHistory.test.mjs"
+    "test:exercises": "node tests/exerciseCatalog.test.mjs && node tests/exerciseHistory.test.mjs",
+    "test:quests": "node tests/quests.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.58.0",
@@ -20,11 +21,13 @@
     "lucide-react": "^0.468.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "tailwind-merge": "^2.6.0"
+    "tailwind-merge": "^2.6.0",
+    "three": "^0.185.0"
   },
   "devDependencies": {
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@types/three": "^0.185.0",
     "@vitejs/plugin-react": "^5.0.0",
     "autoprefixer": "^10.4.20",
     "postcss": "^8.4.49",

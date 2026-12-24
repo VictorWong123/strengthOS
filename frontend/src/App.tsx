@@ -9,6 +9,8 @@ import { ExercisesPage } from './components/ExercisesPage'
 import { HomePage } from './components/HomePage'
 import { OAuthConsentPage } from './components/OAuthConsentPage'
 import { PasswordResetView } from './components/PasswordResetView'
+import { QuestReceipt } from './components/quests/QuestReceipt'
+import { useQuests } from './components/quests/useQuests'
 import { ProfilePage } from './components/ProfilePage'
 import { RoutineEditorPage } from './components/RoutineEditorPage'
 import { RoutineActionList } from './components/RoutineUI'
@@ -172,6 +174,7 @@ function SessionApp({ session }: { session: Session }) {
   const [routineOrder, setRoutineOrder] = useState<string[]>([])
 
   const route = useMemo(() => parseRoute(pathname), [pathname])
+  const quests = useQuests(route.name)
   const exerciseById = useMemo(() => new Map(exercises.map((exercise) => [exercise.id, exercise])), [exercises])
   const routineById = useMemo(() => new Map(routines.map((routine) => [routine.id, routine])), [routines])
   const workoutById = useMemo(() => new Map(workouts.map((workout) => [workout.id, workout])), [workouts])
@@ -233,13 +236,16 @@ function SessionApp({ session }: { session: Session }) {
         .sort((left, right) => workoutDateMs(right) - workoutDateMs(left)),
     [workouts],
   )
-  const weeklyCompletedWorkouts = useMemo(
-    () => {
-      const weekStart = startOfCurrentSunday().getTime()
-      return completedWorkouts.filter((workout) => workoutDateMs(workout) >= weekStart)
-    },
-    [completedWorkouts],
-  )
+  const questState = quests.data
+  const weeklyCompletedWorkouts = useMemo(() => {
+    const start = questState ? Date.parse(questState.weekly.start) : startOfCurrentSunday().getTime()
+    const end = questState ? Date.parse(questState.weekly.end) : Infinity
+    const now = questState ? Date.parse(questState.asOf) : Date.now()
+    return completedWorkouts.filter((workout) => {
+      const time = workoutDateMs(workout)
+      return time >= start && time < end && time <= now
+    })
+  }, [completedWorkouts, questState])
   const weeklySummary = useMemo(() => {
     const weeklyWorkoutIds = new Set(weeklyCompletedWorkouts.map((workout) => workout.id))
     const weeklyWorkoutExerciseById = new Map<string, WorkoutExercise>()
@@ -617,15 +623,21 @@ function SessionApp({ session }: { session: Session }) {
     const previous = activeWorkout
     setWorkouts((current) => current.map((candidate) => (candidate.id === activeWorkout.id ? { ...candidate, completed_at: completedAt } : candidate)))
 
-    const { error } = await supabase.from('workouts').update({ completed_at: completedAt }).eq('id', activeWorkout.id)
+    // Use the same clock as the quest cutoffs, even if a device runs fast.
+    const { data, error } = await supabase.from('workouts')
+      .update({ completed_at: 'now' }).eq('id', activeWorkout.id).select('completed_at').single()
     if (error) {
       setWorkouts((current) => current.map((candidate) => (candidate.id === previous.id ? previous : candidate)))
       setStatus({ tone: 'danger', message: error.message })
       return
     }
 
+    setWorkouts((current) => current.map((workout) =>
+      workout.id === previous.id ? { ...workout, completed_at: data.completed_at } : workout,
+    ))
     setStatus(null)
     navigate('/workout')
+    void quests.afterWorkout()
   }
 
   async function discardWorkout() {
@@ -1046,6 +1058,7 @@ function SessionApp({ session }: { session: Session }) {
             sets={sets}
             exerciseById={exerciseById}
             weeklySummary={weeklySummary}
+            quests={quests}
             onOpenProfile={() => navigate('/profile')}
           />
         )
@@ -1053,7 +1066,20 @@ function SessionApp({ session }: { session: Session }) {
       case 'workout':
         return (
           <WorkoutPage
-            banners={renderBanners()}
+            banners={
+              <>
+                {renderBanners()}
+                {quests.receipt ? (
+                  <QuestReceipt
+                    state={quests.receipt}
+                    onView={() => {
+                      navigate('/')
+                      quests.setDetailsOpen(true)
+                    }}
+                  />
+                ) : null}
+              </>
+            }
             routines={orderedRoutines}
             routineGroupExpanded={routineGroupExpanded}
             showReorderHint={showReorderHint}

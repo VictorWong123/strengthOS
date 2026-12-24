@@ -82,6 +82,14 @@ cd frontend
 npm run dev
 ```
 
+## Workout quests
+
+Apply [the workout quests migration](supabase/migrations/20261224204252_workout_quests_and_wardrobe.sql) before deploying the updated frontend. It adds optional avatar gender to Profile and an authenticated `sync_workout_quests` RPC. No new environment variables or scheduled jobs are needed.
+
+The Quests button on Home opens two Sunday-to-Saturday goals (3 and 5 workouts) and two calendar-month goals (4 and 12 workouts). Each finished workout counts toward both periods. The first device sets the account’s quest time zone. The RPC reconciles completed sessions starting with the week and month of rollout, including periods missed between visits. Points and outfits carry over when progress resets.
+
+The RPC locks the account’s wardrobe while crediting milestones and buying or equipping an item. The client sends only its time zone and an optional item ID. For new clothes, keep the server catalog, item names in `frontend/src/lib/quests.ts`, wardrobe illustrations and 3D meshes in sync.
+
 ## Exercise Catalog Sync
 
 Import the configured exercise provider into Supabase:
