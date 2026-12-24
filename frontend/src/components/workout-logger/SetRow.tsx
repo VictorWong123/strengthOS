@@ -1,10 +1,11 @@
 import { memo, useEffect, useState } from 'react'
 import { Check } from 'lucide-react'
 import type { WorkoutSet } from '../../lib/types'
-import { DeleteIconButton, Input, cn } from '../ui'
+import { Input, cn } from '../ui'
+import { SwipeToDeleteSet } from './SwipeToDeleteSet'
 import { formatPreviousSet } from './formatters'
 
-const setInputClass = 'min-h-11 min-w-0 rounded-lg bg-surface-input/60 px-0 py-2 text-center focus:bg-surface-card'
+const setInputClass = 'min-h-11 min-w-0 rounded-lg bg-surface-input/60 px-0 py-2 text-center focus:bg-surface-card focus:ring-inset'
 
 export const SetRow = memo(function SetRow({
   set,
@@ -58,11 +59,11 @@ export const SetRow = memo(function SetRow({
   }
 
   return (
-    <div className="workout-set-grid">
+    <SwipeToDeleteSet displayOrder={displayOrder} onDelete={() => onDeleteSet(set)}>
       <div className="rounded-md bg-surface-input py-0.5 text-sm text-text-secondary">{displayOrder}</div>
       <button
         type="button"
-        className="min-h-11 min-w-0 rounded-lg text-xs text-text-secondary active:bg-surface-blue focus-visible:outline-accent-blue"
+        className="min-h-11 min-w-0 rounded-lg text-xs text-text-secondary active:bg-surface-blue focus-visible:-outline-offset-2 focus-visible:outline-accent-blue"
         onClick={() => {
           if (!previousSet) return
           if (previousSet.weight !== null) {
@@ -95,7 +96,7 @@ export const SetRow = memo(function SetRow({
       />
       <button
         type="button"
-        className="touch-target grid place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue"
+        className="touch-target grid place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-blue"
         onClick={toggleCompleted}
         aria-label={set.is_completed ? 'Mark set incomplete' : 'Mark set complete'}
         aria-pressed={set.is_completed}
@@ -107,8 +108,7 @@ export const SetRow = memo(function SetRow({
           {set.is_completed ? <Check className="h-4 w-4" aria-hidden="true" /> : null}
         </span>
       </button>
-      <DeleteIconButton className="bg-transparent text-text-muted hover:bg-surface-danger hover:text-accent-danger" label="Delete set" onClick={() => onDeleteSet(set)} />
-    </div>
+    </SwipeToDeleteSet>
   )
 })
 

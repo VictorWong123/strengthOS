@@ -62,7 +62,7 @@
 
   /* The set labels and editable rows share the same column widths. */
   .workout-set-grid {
-    @apply grid grid-cols-[1.5rem_1.3fr_1.1fr_1fr_2.75rem_2.75rem] items-center gap-x-0.5 text-center min-[360px]:gap-x-1 sm:gap-x-3;
+    @apply grid grid-cols-[1.5rem_1.3fr_1.1fr_1fr_2.75rem] items-center gap-x-1 text-center sm:gap-x-3;
   }
 
   .scrollbar-hidden {
