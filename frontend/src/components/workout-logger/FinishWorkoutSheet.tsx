@@ -1,42 +1,17 @@
-import type { Exercise, ExerciseRecord, Workout, WorkoutExercise, WorkoutSet } from '../../lib/types'
+import { formatNumber } from '../../lib/formatters'
+import { buildWorkoutSummary, type WorkoutSummaryInput } from '../../lib/workoutRecords'
 import { BottomSheet, DeleteTextButton, MetricCard, PrimaryButton } from '../ui'
 
-type WorkoutPr = {
-  exerciseName: string
-  kind: 'Max Weight' | 'Volume'
-  value: number
-  previous: number
-  unit: string
-}
-
-export function FinishWorkoutSheet({
-  open,
-  workout,
-  workoutExercises,
-  setsByWorkoutExercise,
-  exerciseById,
-  historicalRecordsByExerciseId,
-  onClose,
-  onSave,
-  onDiscard,
-}: {
+type Props = WorkoutSummaryInput & {
   open: boolean
-  workout: Workout
-  workoutExercises: WorkoutExercise[]
-  setsByWorkoutExercise: Map<string, WorkoutSet[]>
-  exerciseById: Map<string, Exercise>
-  historicalRecordsByExerciseId: Map<string, ExerciseRecord>
   onClose: () => void
   onSave: () => void
   onDiscard: () => void
-}) {
-  const summary = buildWorkoutSummary({
-    workout,
-    workoutExercises,
-    setsByWorkoutExercise,
-    exerciseById,
-    historicalRecordsByExerciseId,
-  })
+}
+
+export function FinishWorkoutSheet({ open, onClose, onSave, onDiscard, ...input }: Props) {
+  if (!open) return null
+  const summary = buildWorkoutSummary(input)
 
   return (
     <BottomSheet
@@ -62,7 +37,7 @@ export function FinishWorkoutSheet({
           {summary.prs.length ? (
             <div className="mt-3 space-y-2">
               {summary.prs.map((pr) => (
-                <div key={`${pr.exerciseName}-${pr.kind}`} className="rounded-button border border-accent-done/20 bg-surface-success px-3 py-3">
+                <div key={`${pr.workoutExerciseId}-${pr.kind}`} className="rounded-button border border-accent-done/20 bg-surface-success px-3 py-3">
                   <div className="text-sm font-semibold text-accent-done">{pr.kind} PR</div>
                   <div className="mt-1 text-sm">{pr.exerciseName}</div>
                   <div className="mt-1 text-xs text-text-secondary">
@@ -81,76 +56,9 @@ export function FinishWorkoutSheet({
   )
 }
 
-function buildWorkoutSummary({
-  workout,
-  workoutExercises,
-  setsByWorkoutExercise,
-  exerciseById,
-  historicalRecordsByExerciseId,
-}: {
-  workout: Workout
-  workoutExercises: WorkoutExercise[]
-  setsByWorkoutExercise: Map<string, WorkoutSet[]>
-  exerciseById: Map<string, Exercise>
-  historicalRecordsByExerciseId: Map<string, ExerciseRecord>
-}) {
-  const prs: WorkoutPr[] = []
-  let totalVolume = 0
-  let completedSets = 0
-
-  for (const workoutExercise of workoutExercises) {
-    const exercise = exerciseById.get(workoutExercise.exercise_id)
-    const liftSets = (setsByWorkoutExercise.get(workoutExercise.id) ?? []).filter(isLiftSet)
-    if (!liftSets.length) continue
-
-    const exerciseVolume = liftSets.reduce((total, set) => total + (set.weight ?? 0) * (set.reps ?? 0), 0)
-    const maxWeight = Math.max(...liftSets.map((set) => set.weight ?? 0))
-    const previous = historicalRecordsByExerciseId.get(workoutExercise.exercise_id) ?? { maxWeight: 0, volume: 0 }
-    const exerciseName = exercise?.name ?? 'Exercise'
-
-    totalVolume += exerciseVolume
-    completedSets += liftSets.length
-
-    if (maxWeight > previous.maxWeight) {
-      prs.push({
-        exerciseName,
-        kind: 'Max Weight',
-        value: maxWeight,
-        previous: previous.maxWeight,
-        unit: 'lb',
-      })
-    }
-
-    if (exerciseVolume > previous.volume) {
-      prs.push({
-        exerciseName,
-        kind: 'Volume',
-        value: exerciseVolume,
-        previous: previous.volume,
-        unit: 'lb',
-      })
-    }
-  }
-
-  return {
-    totalVolume,
-    completedSets,
-    durationSeconds: Math.max(0, Math.round((Date.now() - new Date(workout.started_at).getTime()) / 1000)),
-    prs,
-  }
-}
-
-function isLiftSet(set: WorkoutSet): boolean {
-  return Boolean(set.is_completed && set.weight && set.reps)
-}
-
 function formatDuration(totalSeconds: number): string {
   const hours = Math.floor(totalSeconds / 3600)
   const minutes = Math.floor((totalSeconds % 3600) / 60)
   if (hours > 0) return `${hours}h ${minutes}m`
   return `${minutes}m`
-}
-
-function formatNumber(value: number): string {
-  return new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(value)
 }

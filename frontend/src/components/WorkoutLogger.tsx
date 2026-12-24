@@ -1,30 +1,17 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Exercise, ExerciseRecord, Workout, WorkoutExercise, WorkoutSet } from '../lib/types'
+import { groupBy } from '../lib/collections'
 import {
-  ConfirmDialog,
-  EmptyState,
-  Field,
-  FixedBottomActions,
-  Input,
-  LoadingSkeleton,
-  PrimaryButton,
-  SecondaryButton,
-  SurfaceCard,
-  Textarea,
-  TimerSettingButton,
+  ConfirmDialog, EmptyState, FixedBottomActions, LoadingSkeleton, PrimaryButton, SecondaryButton, SurfaceCard,
 } from './ui'
 import { ActiveWorkoutExerciseCard } from './workout-logger/ActiveWorkoutExerciseCard'
 import { FinishWorkoutSheet } from './workout-logger/FinishWorkoutSheet'
 import { RestDurationSheet } from './workout-logger/RestDurationSheet'
-import { RestTimer } from './workout-logger/RestTimer'
-import { WorkoutTimer } from './workout-logger/WorkoutTimer'
-import { formatRestDuration } from './workout-logger/formatters'
+import { WorkoutHeader } from './workout-logger/WorkoutHeader'
+import { useRestSettings } from './workout-logger/useRestSettings'
 import type { WorkoutRest } from './workout-logger/useWorkoutRest'
 
-export { ActiveWorkoutExerciseCard, RestTimer, WorkoutTimer }
-export { SetRow } from './workout-logger/SetRow'
-
-type Props = {
+export type WorkoutLoggerProps = {
   isLoading?: boolean
   workout: Workout | null
   rest: WorkoutRest
@@ -44,13 +31,6 @@ type Props = {
   onUpdateWorkout: (workout: Workout, patch: Partial<Workout>) => void
 }
 
-const DEFAULT_REST_SECONDS = 90
-const REST_TIMER_STORAGE_KEY = 'strengthos:workout-rest-seconds'
-
-type RestTimerTarget =
-  | { kind: 'workout' }
-  | { kind: 'exercise'; workoutExerciseId: string; exerciseName: string | null }
-
 export function WorkoutLogger({
   isLoading = false,
   workout,
@@ -69,49 +49,19 @@ export function WorkoutLogger({
   onFinishWorkout,
   onDiscardWorkout,
   onUpdateWorkout,
-}: Props) {
-  const setsByWorkoutExercise = useMemo(() => {
-    const grouped = new Map<string, WorkoutSet[]>()
-    for (const set of sets) {
-      grouped.set(set.workout_exercise_id, [...(grouped.get(set.workout_exercise_id) ?? []), set].sort((a, b) => a.set_order - b.set_order))
-    }
-    return grouped
-  }, [sets])
-  const [nameDraft, setNameDraft] = useState(workout?.name ?? '')
-  const [notesDraft, setNotesDraft] = useState(workout?.notes ?? '')
-  const [workoutRestSeconds, setWorkoutRestSeconds] = useState(loadWorkoutRestSeconds)
-  const [restTimerTarget, setRestTimerTarget] = useState<RestTimerTarget | null>(null)
+}: WorkoutLoggerProps) {
+  const setsByWorkoutExercise = useMemo(
+    () => groupBy(sets, (set) => set.workout_exercise_id, (a, b) => a.set_order - b.set_order),
+    [sets],
+  )
+  const settings = useRestSettings(workout?.id, rest)
   const [isFinishSheetOpen, setIsFinishSheetOpen] = useState(false)
   const [isDiscardConfirmOpen, setIsDiscardConfirmOpen] = useState(false)
 
   useEffect(() => {
-    setNameDraft(workout?.name ?? '')
-    setNotesDraft(workout?.notes ?? '')
-  }, [workout?.id, workout?.name, workout?.notes])
-
-  useEffect(() => {
-    localStorage.setItem(REST_TIMER_STORAGE_KEY, String(workoutRestSeconds))
-  }, [workoutRestSeconds])
-
-  useEffect(() => {
-    setRestTimerTarget(null)
     setIsFinishSheetOpen(false)
     setIsDiscardConfirmOpen(false)
   }, [workout?.id])
-
-  const selectedRestSeconds =
-    restTimerTarget?.kind === 'exercise'
-      ? rest.overrides.get(restTimerTarget.workoutExerciseId) ?? workoutRestSeconds
-      : workoutRestSeconds
-
-  function saveRestSeconds(seconds: number) {
-    if (restTimerTarget?.kind === 'exercise') {
-      rest.setExerciseRest(restTimerTarget.workoutExerciseId, seconds)
-    } else {
-      setWorkoutRestSeconds(seconds)
-    }
-    setRestTimerTarget(null)
-  }
 
   if (!workout && isLoading) {
     return (
@@ -135,66 +85,35 @@ export function WorkoutLogger({
 
   return (
     <div className="flex flex-col gap-4 pb-20">
-      <header className="grid gap-3">
-        <div className="flex items-center justify-between gap-1">
-          <WorkoutTimer startedAt={workout.started_at} />
-          <TimerSettingButton
-            label="Default rest"
-            value={formatRestDuration(workoutRestSeconds)}
-            onClick={() => setRestTimerTarget({ kind: 'workout' })}
-          />
-        </div>
-        {rest.endAt ? <RestTimer key={rest.endAt} endAt={rest.endAt} onClear={rest.clear} /> : null}
-        <section className="divide-y divide-app-border border-y border-app-border">
-          <Field label="Workout name" inline>
-            <Input
-              className="min-h-11 min-w-0 bg-transparent px-1 py-2 text-right"
-              value={nameDraft}
-              onChange={(event) => setNameDraft(event.target.value)}
-              onBlur={() => {
-                if (nameDraft !== workout.name) onUpdateWorkout(workout, { name: nameDraft.trim() || 'Workout' })
-              }}
-            />
-          </Field>
-          <Field label="Notes" inline>
-            <Textarea
-              rows={1}
-              className="min-h-11 min-w-0 resize-y bg-transparent px-1 py-2 text-right [field-sizing:content]"
-              value={notesDraft}
-              placeholder="Optional notes"
-              onChange={(event) => setNotesDraft(event.target.value)}
-              onBlur={() => {
-                if (notesDraft !== (workout.notes ?? '')) onUpdateWorkout(workout, { notes: notesDraft.trim() || null })
-              }}
-            />
-          </Field>
-        </section>
-      </header>
+      <WorkoutHeader
+        workout={workout}
+        rest={rest}
+        workoutRestSeconds={settings.workoutRestSeconds}
+        onChangeDefaultRest={settings.editDefault}
+        onUpdateWorkout={onUpdateWorkout}
+      />
 
       <div className="space-y-4">
         {workoutExercises.length ? (
-          workoutExercises.map((item) => (
-            <ActiveWorkoutExerciseCard
-              key={item.id}
-              exercise={exerciseById.get(item.exercise_id) ?? null}
-              sets={setsByWorkoutExercise.get(item.id) ?? []}
-              previousSets={previousSetsByExerciseId.get(item.exercise_id) ?? []}
-              onOpenDetails={() => {
-                const exercise = exerciseById.get(item.exercise_id)
-                if (exercise) onOpenExerciseDetails(exercise)
-              }}
-              onAddSet={() => onAddSet(item.id)}
-              workoutRestSeconds={workoutRestSeconds}
-              restSecondsOverride={rest.overrides.get(item.id) ?? null}
-              onStartRestTimer={rest.start}
-              onChangeRestSeconds={() => {
-                const exercise = exerciseById.get(item.exercise_id)
-                setRestTimerTarget({ kind: 'exercise', workoutExerciseId: item.id, exerciseName: exercise?.name ?? null })
-              }}
-              onUpdateSet={onUpdateSet}
-              onDeleteSet={onDeleteSet}
-            />
-          ))
+          workoutExercises.map((item) => {
+            const exercise = exerciseById.get(item.exercise_id)
+            return (
+              <ActiveWorkoutExerciseCard
+                key={item.id}
+                exercise={exercise ?? null}
+                sets={setsByWorkoutExercise.get(item.id) ?? []}
+                previousSets={previousSetsByExerciseId.get(item.exercise_id) ?? []}
+                onOpenDetails={() => { if (exercise) onOpenExerciseDetails(exercise) }}
+                onAddSet={() => onAddSet(item.id)}
+                workoutRestSeconds={settings.workoutRestSeconds}
+                restSecondsOverride={rest.overrides.get(item.id) ?? null}
+                onStartRestTimer={rest.start}
+                onChangeRestSeconds={() => settings.editExercise(item.id, exercise?.name ?? null)}
+                onUpdateSet={onUpdateSet}
+                onDeleteSet={onDeleteSet}
+              />
+            )
+          })
         ) : (
           <EmptyState
             title="Add your first exercise"
@@ -246,19 +165,7 @@ export function WorkoutLogger({
         </div>
       </ConfirmDialog>
 
-      <RestDurationSheet
-        open={restTimerTarget !== null}
-        title={restTimerTarget?.kind === 'exercise' ? restTimerTarget.exerciseName ?? 'Exercise rest' : 'Default rest'}
-        value={selectedRestSeconds}
-        onClose={() => setRestTimerTarget(null)}
-        onSave={saveRestSeconds}
-      />
+      <RestDurationSheet {...settings.sheetProps} />
     </div>
   )
-}
-
-function loadWorkoutRestSeconds(): number {
-  const stored = localStorage.getItem(REST_TIMER_STORAGE_KEY)
-  const parsed = stored ? Number(stored) : DEFAULT_REST_SECONDS
-  return Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed) : DEFAULT_REST_SECONDS
 }

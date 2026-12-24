@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
+import { buildAnalyticsSummary, isLiftSet } from '../lib/analyticsSummary'
+import { groupBy } from '../lib/collections'
+import { formatNumber } from '../lib/formatters'
+import type { Exercise, Workout, WorkoutExercise, WorkoutSet } from '../lib/types'
+import { measureLifts } from '../lib/workoutRecords'
+import { AnalyticsOverview } from './AnalyticsOverview'
 import { MaxWeightProgressChart } from './charts/MaxWeightProgressChart'
+import type { ExerciseSession } from './charts/types'
 import { VolumeProgressChart } from './charts/VolumeProgressChart'
 import { WorkoutHeatmap } from './charts/WorkoutHeatmap'
-import { AnalyticsOverview } from './AnalyticsOverview'
-import type { ExerciseSession } from './charts/types'
 import { MetricCard, Select } from './ui'
-import { buildAnalyticsSummary } from '../lib/analyticsSummary'
-import type { Exercise, Workout, WorkoutExercise, WorkoutSet } from '../lib/types'
 
 type AnalyticsPageProps = {
   exercises: Exercise[]
@@ -58,13 +61,11 @@ export function AnalyticsPage({ exercises, workouts, workoutExercises, sets }: A
         const workout = workoutById.get(item.workout_id)
         if (!workout?.completed_at) return null
 
-        const itemSets = (setsByWorkoutExerciseId.get(item.id) ?? []).filter(isLiftSet)
-        if (!itemSets.length) return null
+        const lifts = measureLifts(setsByWorkoutExerciseId.get(item.id) ?? [])
+        if (!lifts) return null
 
         const dateValue = workout.completed_at
-        const volume = itemSets.reduce((total, set) => total + (set.weight ?? 0) * (set.reps ?? 0), 0)
-        const maxWeight = Math.max(...itemSets.map((set) => set.weight ?? 0))
-
+        const { volume, maxWeight } = lifts
         return {
           date: new Date(dateValue),
           label: new Date(dateValue).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
@@ -125,23 +126,6 @@ export function AnalyticsPage({ exercises, workouts, workoutExercises, sets }: A
       </section>
     </div>
   )
-}
-
-function groupBy<T>(items: T[], getKey: (item: T) => string) {
-  const map = new Map<string, T[]>()
-  for (const item of items) {
-    const key = getKey(item)
-    map.set(key, [...(map.get(key) ?? []), item])
-  }
-  return map
-}
-
-function isLiftSet(set: WorkoutSet) {
-  return Boolean(set.is_completed && set.weight && set.reps)
-}
-
-function formatNumber(value: number) {
-  return new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(value)
 }
 
 function formatWeight(value: number) {

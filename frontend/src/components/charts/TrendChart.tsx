@@ -1,3 +1,4 @@
+import { formatNumber } from '../../lib/formatters'
 type TrendChartProps = {
   title: string
   unit: string
@@ -45,8 +46,4 @@ export function TrendChart({ title, unit, data, tone }: TrendChartProps) {
       </div>
     </div>
   )
-}
-
-function formatNumber(value: number) {
-  return new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(value)
 }
