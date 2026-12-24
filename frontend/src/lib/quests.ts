@@ -2,16 +2,21 @@ export type Gender = 'male' | 'female' | null
 export type Outfit = { top: 'tank' | 'tee'; bottom: 'jeans' | 'joggers' }
 export type ItemId = Outfit[keyof Outfit]
 export type Cadence = 'weekly' | 'monthly'
-export type Goal = { target: number; points: number; earned: boolean }
-export type QuestPeriod = { start: string; end: string; workouts: number; newGoals: number; goals: Goal[] }
+export type Goal = {
+  metric: 'workouts' | 'days' | 'weeks' | 'minutes' | 'ten_minutes' | 'repeated'
+    | 'sets' | 'reps' | 'exercises' | 'named' | 'notes' | 'reviewed'
+  target: number
+  progress: number
+  points: number
+  earned: boolean
+}
+export type QuestPeriod = { start: string; end: string; newGoals: number; reviewedWorkouts: string[]; goals: Goal[] }
 export type QuestState = Outfit & Record<Cadence, QuestPeriod> & {
   gender: Gender
   timezone: string
   asOf: string
   balance: number
   newPoints: number
-  owned: ItemId[]
-  catalog: Record<ItemId, { slot: keyof Outfit; price: number }>
 }
 
 export const clothes = {
@@ -21,12 +26,37 @@ export const clothes = {
   joggers: 'Black joggers',
 } satisfies Record<ItemId, string>
 
-export function nextGoal(period: QuestPeriod) {
-  return period.goals.find((goal) => !goal.earned)
+export function wornItems({ top, bottom }: Outfit) {
+  return [top, bottom].map((id) => ({ id, name: clothes[id] }))
 }
 
-export function progressCount(period: QuestPeriod, goal: Goal) {
-  return goal.earned ? goal.target : Math.min(period.workouts, goal.target)
+export function goalLabel({ metric, target }: Goal) {
+  switch (metric) {
+    case 'workouts': return 'Finish a workout'
+    case 'days': return `Train on ${target} different days`
+    case 'weeks': return `Train in ${target} different weeks`
+    case 'minutes': return `Log ${target} workout minutes`
+    case 'ten_minutes': return `Finish ${target} workouts of 10+ min`
+    case 'repeated': return `Do the same exercise in ${target} workouts`
+    case 'sets': return `Check off ${target} sets`
+    case 'reps': return `Log ${target} reps`
+    case 'exercises': return `Log ${target} different exercises`
+    case 'named': return target === 1 ? 'Name a workout' : `Name ${target} workouts`
+    case 'notes': return target === 1 ? 'Add a workout note' : `Add notes to ${target} workouts`
+    case 'reviewed': return target === 1 ? 'Review a recent workout' : `Review ${target} recent workouts`
+  }
+}
+
+export function reviewQuest(state: QuestState | null) {
+  if (!state) return
+  for (const period of [state.weekly, state.monthly]) {
+    const goal = period.goals.find((goal) => goal.metric === 'reviewed')
+    if (goal) return { goal, workouts: period.reviewedWorkouts }
+  }
+}
+
+export function progressCount(goal: Goal) {
+  return goal.earned ? goal.target : Math.min(goal.progress, goal.target)
 }
 
 export function periodDates(period: QuestPeriod, timeZone: string) {
@@ -45,19 +75,12 @@ export function nextReset(state: QuestState) {
   return Math.min(Date.parse(state.weekly.end), Date.parse(state.monthly.end))
 }
 
-export function tryOn({ top, bottom }: Outfit, item: ItemId): Outfit {
-  return item === 'tank' || item === 'tee' ? { top: item, bottom } : { top, bottom: item }
-}
-
 export function questSummary({ weekly, monthly }: QuestState) {
   const goals = [...weekly.goals, ...monthly.goals]
-  const remaining = [weekly, monthly].flatMap((period) => {
-    const next = nextGoal(period)
-    return next ? [next.target - period.workouts] : []
-  })
+  const next = goals.find((goal) => !goal.earned)
   return {
     completed: goals.filter((goal) => goal.earned).length,
     total: goals.length,
-    remaining: remaining.length ? Math.min(...remaining) : null,
+    hint: next ? goalLabel(next) : 'All quests complete!',
   }
 }

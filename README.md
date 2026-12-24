@@ -84,11 +84,16 @@ npm run dev
 
 ## Workout quests
 
-Apply [the workout quests migration](supabase/migrations/20261224204252_workout_quests_and_wardrobe.sql) before deploying the updated frontend. It adds optional avatar gender to Profile and an authenticated `sync_workout_quests` RPC. No new environment variables or scheduled jobs are needed.
+Apply [the avatar and points migration](supabase/migrations/20261224204252_workout_quests_and_wardrobe.sql) followed by [the quest rotation migration](supabase/migrations/20261224224645_rotate_workout_quests.sql) before deploying the frontend. No new environment variables or scheduled jobs are needed.
 
-The Quests button on Home opens two Sunday-to-Saturday goals (3 and 5 workouts) and two calendar-month goals (4 and 12 workouts). Each finished workout counts toward both periods. The first device sets the account’s quest time zone. The RPC reconciles completed sessions starting with the week and month of rollout, including periods missed between visits. Points and outfits carry over when progress resets.
+Home shows a rotatable avatar, the two items currently worn and the next quest. The Quests button opens the full list. Existing balances and outfits carry over. There is no store or spending API.
 
-The RPC locks the account’s wardrobe while crediting milestones and buying or equipping an item. The client sends only its time zone and an optional item ID. For new clothes, keep the server catalog, item names in `frontend/src/lib/quests.ts`, wardrobe illustrations and 3D meshes in sync.
+- Each Sunday starts a new set of three quests. Finish a workout for 20 points, then earn 10 each for a training goal and a logging or review goal.
+- Each calendar month offers five larger quests. Train on three days or in two different weeks for 50 points. Four 30-point goals cover time, repeated practice, training and keeping a log.
+- Each account gets a stable random draw for each period. A week that crosses a month boundary excludes metrics from both months. Workouts can advance multiple distinct goals. Only checked sets in completed workouts contribute to reps, sets and exercises.
+- To review a workout, open it in Recent Workouts. A review can count on a rest day. The server records a completed workout at most once per active review quest and only when that quest is open.
+
+The first device sets the account’s quest time zone. The authenticated `sync_workout_quests` RPC reconciles credits from the rollout week and month onward, including missed periods. The only inputs are the device time zone and an optional reviewed workout ID. No daily streak is required.
 
 ## Exercise Catalog Sync
 

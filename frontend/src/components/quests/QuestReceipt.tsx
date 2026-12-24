@@ -1,12 +1,11 @@
 // Acknowledge the workout without interrupting the normal return to Workout.
 import { CircleCheck, Trophy } from 'lucide-react'
-import { nextGoal, type QuestState } from '../../lib/quests'
+import { questSummary, type QuestState } from '../../lib/quests'
 import { TextButton, cn } from '../ui'
 import { Points } from './Points'
 
 export function QuestReceipt({ state, onView }: { state: QuestState; onView: () => void }) {
-  const weekly = nextGoal(state.weekly)
-  const monthly = nextGoal(state.monthly)
+  const { completed, total } = questSummary(state)
   const rewards = state.weekly.newGoals + state.monthly.newGoals
   const rewarded = rewards > 0
   const title = rewards > 1 ? `${rewards} quests complete!`
@@ -23,9 +22,7 @@ export function QuestReceipt({ state, onView }: { state: QuestState; onView: () 
           </span>
         ) : (
           <p className="text-sm text-text-secondary">
-            {weekly ? `${state.weekly.workouts} of ${weekly.target} workouts this week`
-              : monthly ? `${state.monthly.workouts} of ${monthly.target} workouts this month`
-              : 'All quests complete!'}
+            {completed === total ? 'All quests complete!' : `${completed} of ${total} quests complete`}
           </p>
         )}
       </div>

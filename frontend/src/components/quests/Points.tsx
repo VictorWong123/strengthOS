@@ -1,4 +1,4 @@
-// The same gold star coin marks balances, rewards and prices.
+// The same gold star coin marks balances and rewards.
 import { Star } from 'lucide-react'
 import { cn } from '../ui'
 

@@ -1,14 +1,11 @@
-// A single, unframed model on Home serves as both the avatar and the fitting room.
-import { useState } from 'react'
-import { tryOn, type ItemId } from '../../lib/quests'
+// Keep the model and the outfit row in sync with the same saved garments.
 import { LoadingSkeleton, TextButton } from '../ui'
 import { Avatar } from './Avatar'
 import { QuestButton } from './QuestButton'
-import { Wardrobe } from './Wardrobe'
+import { CurrentOutfit } from './CurrentOutfit'
 import type { Quests } from './useQuests'
 
 export function HomeAvatar({ quests, onOpenProfile }: { quests: Quests; onOpenProfile: () => void }) {
-  const [preview, setPreview] = useState<ItemId | null>(null)
   const { data, failed, retry } = quests
   return (
     <>
@@ -20,15 +17,8 @@ export function HomeAvatar({ quests, onOpenProfile }: { quests: Quests; onOpenPr
       {data ? (
         <>
           <div>
-            <Avatar gender={data.gender} outfit={preview ? tryOn(data, preview) : data} />
-            <Wardrobe
-              state={data}
-              preview={preview}
-              onPreview={setPreview}
-              saving={quests.saving}
-              equip={quests.equip}
-              onOpenProfile={onOpenProfile}
-            />
+            <Avatar gender={data.gender} outfit={data} />
+            <CurrentOutfit outfit={data} onSetAvatar={data.gender ? undefined : onOpenProfile} />
           </div>
           <QuestButton state={data} open={quests.detailsOpen} setOpen={quests.setDetailsOpen} />
         </>

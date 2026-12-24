@@ -1,6 +1,6 @@
-// Offer a quick progress check on Home and all four milestones in one sheet.
+// Offer a quick progress check on Home and the full list in one sheet.
 import { ChevronRight, Trophy } from 'lucide-react'
-import { questSummary, type QuestState } from '../../lib/quests'
+import { questSummary, reviewQuest, type QuestState } from '../../lib/quests'
 import { BottomSheet, PrimaryButton } from '../ui'
 import { GoalProgress } from './GoalProgress'
 
@@ -11,10 +11,8 @@ type QuestButtonProps = {
 }
 
 export function QuestButton({ state, open, setOpen }: QuestButtonProps) {
-  const { completed, total, remaining } = questSummary(state)
-  const hint = remaining === null
-    ? 'All quests complete!'
-    : `${remaining} workout${remaining === 1 ? '' : 's'} to your next reward`
+  const { completed, total, hint } = questSummary(state)
+  const review = reviewQuest(state)
 
   return (
     <>
@@ -34,10 +32,14 @@ export function QuestButton({ state, open, setOpen }: QuestButtonProps) {
         <ChevronRight className="hidden min-[360px]:block" size={18} aria-hidden="true" />
       </PrimaryButton>
       <BottomSheet open={open} title="Quests" description={`${completed} of ${total} complete`} onClose={() => setOpen(false)}>
-        <div className="space-y-4">
+        <div className="space-y-3">
           <GoalProgress cadence="weekly" period={state.weekly} timezone={state.timezone} />
           <GoalProgress cadence="monthly" period={state.monthly} timezone={state.timezone} />
-          <p className="text-center text-sm text-text-secondary">Each workout counts toward both sets of quests.</p>
+          <p className="text-center text-sm text-text-secondary">
+            {review && !review.goal.earned
+              ? 'Open a workout in Recent Workouts to review it.'
+              : 'Progress updates when you finish a workout.'}
+          </p>
         </div>
       </BottomSheet>
     </>

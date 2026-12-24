@@ -1,4 +1,4 @@
-// Flat shop illustrations match the cut and colors of the wearable meshes.
+// Illustrations for the garments currently worn by the avatar.
 import type { ItemId } from '../../lib/quests'
 
 export function Garment({ item }: { item: ItemId }) {

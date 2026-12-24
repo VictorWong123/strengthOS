@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 MIGRATIONS_DIR = Path(__file__).resolve().parents[2] / "supabase" / "migrations"
@@ -23,6 +24,7 @@ DEFERRED_EXERCISE_REFERENCE_SQL = read_migration(
     "20261212194131_defer_exercise_reference_constraints.sql"
 )
 QUEST_SQL = compact_sql(read_migration("20261224204252_workout_quests_and_wardrobe.sql"))
+ROTATION_SQL = compact_sql(read_migration("20261224224645_rotate_workout_quests.sql"))
 
 
 def test_workout_sets_update_policy_checks_new_owner() -> None:
@@ -187,3 +189,58 @@ def test_quest_credits_and_spending_are_serialized_and_idempotent() -> None:
     assert "check (balance >= 0)" in QUEST_SQL
     assert "check (top = any(owned))" in QUEST_SQL
     assert "check (bottom = any(owned))" in QUEST_SQL
+
+
+def test_quest_pool_has_three_weekly_and_five_monthly_families() -> None:
+    templates = re.findall(
+        r"\('(weekly|monthly)', '(\w+)', '(\w+)', (\d+), (\d+)\)", ROTATION_SQL
+    )
+    weekly = {metric: int(target) for c, _, metric, target, _ in templates if c == "weekly"}
+    monthly = {metric: int(target) for c, _, metric, target, _ in templates if c == "monthly"}
+    assert weekly["workouts"] == 1
+    assert all(monthly[key] > weekly[key] for key in weekly.keys() & monthly.keys())
+    for cadence, expected in (("weekly", 3), ("monthly", 5)):
+        families = {family for c, family, *_ in templates if c == cadence}
+        assert len(families) == expected
+    # A week spanning two months must have a choice after both draws are removed.
+    for family in ("training", "logging"):
+        options = {m for c, f, m, *_ in templates if c == "weekly" and f == family}
+        assert len(options) >= 3
+        assert options.issubset(monthly)
+    assert ROTATION_SQL.count("select distinct on (g.family)") == 2
+    assert "and g.metric not in (" in ROTATION_SQL
+    for day in ("p_start", "p_start + 6"):
+        assert f"quest_private.period_start({day}, 'monthly')" in ROTATION_SQL
+
+
+def test_quest_rotation_credits_and_reviews_are_scoped_to_the_owner() -> None:
+    assert "owner_id uuid := auth.uid()" in ROTATION_SQL
+    assert "if owner_id is null or coalesce(auth.jwt() ? 'client_id', true)" in ROTATION_SQL
+    assert "security invoker set search_path = ''" in ROTATION_SQL
+    assert "security definer set search_path = ''" in ROTATION_SQL
+    for schema in ("public", "quest_private"):
+        rpc = f"{schema}.sync_workout_quests(text, uuid)"
+        assert f"revoke all on function {rpc} from public, anon, authenticated;" in ROTATION_SQL
+        assert f"grant execute on function {rpc} to authenticated;" in ROTATION_SQL
+    assert "drop function public.sync_workout_quests(text, text)" in ROTATION_SQL
+    assert "p_item" not in ROTATION_SQL
+    assert "alter table quest_private.reviews enable row level security" in ROTATION_SQL
+    assert "revoke all on quest_private.reviews from public, anon, authenticated" in ROTATION_SQL
+    assert "primary key (user_id, cadence, period_start, workout_id)" in ROTATION_SQL
+    review_check = "w.id = p_reviewed_workout_id and w.user_id = owner_id and w.completed_at <= now()"
+    assert review_check in ROTATION_SQL
+    assert "where w.user_id = p_owner and w.completed_at >=" in ROTATION_SQL
+    assert "ws.workout_exercise_id = e.id and ws.is_completed" in ROTATION_SQL
+    assert "primary key (user_id, cadence, period_start, metric)" in ROTATION_SQL
+    lock = ROTATION_SQL.index("from quest_private.wardrobes where user_id = owner_id for update")
+    award = ROTATION_SQL.index("on conflict (user_id, cadence, period_start, metric) do nothing")
+    assert lock < award < ROTATION_SQL.index("wardrobe.balance := wardrobe.balance + new_points")
+
+
+def test_quest_sync_revisits_missed_periods_and_late_imports() -> None:
+    assert "add column reconciled_on date" in ROTATION_SQL
+    assert "least(wardrobe.reconciled_on, (min(w.completed_at)" in ROTATION_SQL
+    assert "greatest(w.created_at, w.updated_at) >= (wardrobe.reconciled_on::timestamp" in ROTATION_SQL
+    assert "greatest(revisit_from, (min(available_from)" in ROTATION_SQL
+    assert "quest_private.draw_goals(owner_id, period, a.bucket)" in ROTATION_SQL
+    assert "reconciled_on = today where user_id = owner_id" in ROTATION_SQL

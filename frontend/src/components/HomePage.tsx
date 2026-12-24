@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
+import { reviewQuest } from '../lib/quests'
 import type { Exercise, Workout, WorkoutExercise, WorkoutSet } from '../lib/types'
 import { HomeAvatar } from './quests/HomeAvatar'
 import { Points } from './quests/Points'
@@ -38,7 +39,16 @@ export function HomePage({
   quests,
   onOpenProfile,
 }: HomePageProps) {
-  const [selectedWorkout, setSelectedWorkout] = useState<Workout | null>(null)
+  const [selection, setSelection] = useState<{ workout: Workout; reviewing: boolean } | null>(null)
+  const selectedWorkout = selection?.workout ?? null
+  const review = reviewQuest(quests.data)
+
+  function openWorkout(workout: Workout) {
+    const reviewing = !!review && !review.goal.earned && !review.workouts.includes(workout.id)
+    setSelection({ workout, reviewing })
+    if (reviewing) quests.reviewWorkout(workout.id)
+  }
+
   const recentWorkouts = completedWorkouts.slice(0, 5)
   const selectedWorkoutDetails = useWorkoutDetails(selectedWorkout, workoutExercises, sets, exerciseById)
 
@@ -80,7 +90,8 @@ export function HomePage({
                   workoutExercises={workoutExercises}
                   sets={sets}
                   exerciseById={exerciseById}
-                  onSelect={setSelectedWorkout}
+                  reviewed={review && !review.goal.earned && review.workouts.includes(workout.id)}
+                  onSelect={openWorkout}
                 />
               ))}
             </div>
@@ -92,12 +103,19 @@ export function HomePage({
 
       <BottomSheet
         open={Boolean(selectedWorkout)}
-        onClose={() => setSelectedWorkout(null)}
+        onClose={() => setSelection(null)}
         title={selectedWorkout?.name || 'Workout'}
         description={selectedWorkout ? formatWorkoutDate(selectedWorkout) : undefined}
         className="h-[min(78dvh,720px)]"
         position="top"
       >
+        {selection?.reviewing && review?.workouts.includes(selection.workout.id) ? (
+          <div role="status" className="mb-3 flex items-center justify-between rounded-card bg-surface-success p-3 text-sm font-semibold text-accent-done">
+            {review.goal.earned ? (
+              <>Review quest complete! <Points value={review.goal.points} reward /></>
+            ) : `${review.goal.progress} of ${review.goal.target} workouts reviewed`}
+          </div>
+        ) : null}
         <WorkoutDetails details={selectedWorkoutDetails} />
       </BottomSheet>
     </div>
@@ -109,12 +127,14 @@ function RecentWorkoutRow({
   workoutExercises,
   sets,
   exerciseById,
+  reviewed,
   onSelect,
 }: {
   workout: Workout
   workoutExercises: WorkoutExercise[]
   sets: WorkoutSet[]
   exerciseById: Map<string, Exercise>
+  reviewed?: boolean
   onSelect: (workout: Workout) => void
 }) {
   const details = useWorkoutDetails(workout, workoutExercises, sets, exerciseById)
@@ -125,7 +145,10 @@ function RecentWorkoutRow({
       className="block w-full py-3 text-left transition first:pt-0 last:pb-0 active:bg-surface-elevated"
       onClick={() => onSelect(workout)}
     >
-      <p className="truncate text-base font-semibold">{workout.name || 'Workout'}</p>
+      <div className="flex items-center justify-between gap-2">
+        <p className="truncate text-base font-semibold">{workout.name || 'Workout'}</p>
+        {reviewed ? <span className="text-xs font-medium text-accent-done">Reviewed</span> : null}
+      </div>
       <div className="mt-1 flex flex-wrap justify-between gap-x-2 text-sm text-text-secondary">
         <span>{formatWorkoutDate(workout)}</span>
         <span>{details.length} exercises</span>
