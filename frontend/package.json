@@ -12,7 +12,7 @@
     "preview": "vite preview",
     "test:auth-flow": "node tests/authFlow.test.mjs",
     "test:return-to": "node tests/returnTo.test.mjs",
-    "test:exercises": "node tests/exerciseCatalog.test.mjs"
+    "test:exercises": "node tests/exerciseCatalog.test.mjs && node tests/exerciseHistory.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.58.0",

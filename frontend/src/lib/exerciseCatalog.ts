@@ -1,29 +1,19 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { loadPages } from './supabasePages'
 import type { Exercise } from './types'
 
 const COLUMNS =
   'id, external_id, source, user_id, name, normalized_name, primary_muscle, secondary_muscles, body_part, equipment, movement_category, instructions, image_url, animation_url, thumbnail_url, is_custom, is_active'
-const PAGE_SIZE = 1000
 
-// The catalog exceeds Supabase's default row limit. Use the actual response length
-// as the next offset in case the server has a smaller limit.
 export async function loadExerciseCatalog(client: SupabaseClient) {
-  const rows: Exercise[] = []
-  let total: number | null = null
-  while (total === null || rows.length < total) {
-    const { data, error, count } = await client.from('exercises')
-      .select(COLUMNS, rows.length ? {} : { count: 'exact' })
+  const { data, error } = await loadPages((from, to, options) =>
+    client.from('exercises').select(COLUMNS, options)
       .eq('is_active', true)
-      .order('name')
-      .order('id')
-      .range(rows.length, rows.length + PAGE_SIZE - 1)
-    if (error) return { data: null, error }
-    if (!data.length) break
-    total ??= count
-    rows.push(...data)
-    if (total === null && data.length < PAGE_SIZE) break
-  }
-  return { data: linkSeedExercises(rows), error: null }
+      .order('name').order('id')
+      .range(from, to),
+  )
+  if (error) return { data: null, error }
+  return { data: linkSeedExercises(data), error: null }
 }
 
 // Imported workouts can reference the original bundled lifts. Keep their IDs,

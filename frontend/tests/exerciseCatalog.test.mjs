@@ -2,16 +2,19 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import ts from 'typescript'
 
-async function load(name) {
+async function moduleUrl(name, dependencies = {}) {
   const source = await readFile(new URL(`../src/lib/${name}.ts`, import.meta.url), 'utf8')
   const result = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 },
   })
-  return import(`data:text/javascript;base64,${Buffer.from(result.outputText).toString('base64')}`)
+  let code = result.outputText
+  for (const [path, url] of Object.entries(dependencies)) code = code.replace(`'${path}'`, `'${url}'`)
+  return `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`
 }
 
-const { loadExerciseCatalog } = await load('exerciseCatalog')
-const { proxyImageUrl, loadProxyImage, directMediaUrl } = await load('exerciseMedia')
+const pagesUrl = await moduleUrl('supabasePages')
+const { loadExerciseCatalog } = await import(await moduleUrl('exerciseCatalog', { './supabasePages': pagesUrl }))
+const { proxyImageUrl, loadProxyImage, directMediaUrl } = await import(await moduleUrl('exerciseMedia'))
 const path = '/api/exercise-images/0025?resolution=180'
 const rows = Array.from({ length: 1402 }, (_, i) => ({
   id: String(i), source: 'exercisedb', external_id: String(i + 5000), user_id: null,

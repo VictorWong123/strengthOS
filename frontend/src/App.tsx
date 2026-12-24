@@ -25,11 +25,12 @@ import {
 } from './components/ui'
 import { assignReturnToAfterAuth, logAuthEvent } from './lib/authRedirect'
 import { authCallbackHasError, clearSensitiveAuthUrl, loginCallbackNotice, clearLoginCallbackNotice, loginHasAuthCallback } from './lib/authFlow'
-import { cancelPendingGoogleSignIn } from './lib/googleAuth'
-import { estimatedOneRepMax } from './lib/performance'
-import { getRecoveryClient } from './lib/recoveryAuth'
 import { loadExerciseCatalog } from './lib/exerciseCatalog'
+import { buildExerciseHistories } from './lib/exerciseHistory'
+import { cancelPendingGoogleSignIn } from './lib/googleAuth'
+import { getRecoveryClient } from './lib/recoveryAuth'
 import { supabase } from './lib/supabase'
+import { loadPages } from './lib/supabasePages'
 import { formatRoutineTarget, parseRoutineTarget } from './lib/training'
 import type { Exercise, Routine, RoutineExercise, Workout, WorkoutExercise, WorkoutSet } from './lib/types'
 
@@ -40,7 +41,6 @@ const ROUTINE_COLUMNS = 'id, user_id, name, notes, created_at, updated_at'
 const ROUTINE_EXERCISE_COLUMNS = 'id, routine_id, exercise_id, exercise_order, target_sets, target_reps, notes, created_at'
 const REORDER_HINT_KEY = 'strengthos:routine-reorder-hint:dismissed'
 const CHILD_QUERY_ID_BATCH_SIZE = 100
-const CHILD_QUERY_PAGE_SIZE = 1000
 
 type Route =
   | { name: 'home'; pathname: '/' }
@@ -156,7 +156,6 @@ function SessionApp({ session }: { session: Session }) {
   const [pickerMode, setPickerMode] = useState<PickerMode | null>(null)
   const [selectedExercise, setSelectedExercise] = useState<Exercise | null>(null)
   const [selectedExerciseSource, setSelectedExerciseSource] = useState<ExerciseDetailSource>('library')
-  const [selectedExerciseSets, setSelectedExerciseSets] = useState<WorkoutSet[]>([])
   const [selectedRoutineId, setSelectedRoutineId] = useState<string | null>(null)
   const [routineToDelete, setRoutineToDelete] = useState<Routine | null>(null)
   // Keep unsaved edits in this signed-in session, independently for each editor.
@@ -171,7 +170,6 @@ function SessionApp({ session }: { session: Session }) {
   const [routines, setRoutines] = useState<Routine[]>([])
   const [routineExercises, setRoutineExercises] = useState<RoutineExercise[]>([])
   const [routineOrder, setRoutineOrder] = useState<string[]>([])
-  const exerciseHistoryRequestRef = useRef(0)
 
   const route = useMemo(() => parseRoute(pathname), [pathname])
   const exerciseById = useMemo(() => new Map(exercises.map((exercise) => [exercise.id, exercise])), [exercises])
@@ -201,25 +199,10 @@ function SessionApp({ session }: { session: Session }) {
     [routineOrder, routines],
   )
 
-  const previousSetsByExerciseId = useMemo(() => {
-    const map = new Map<string, WorkoutSet[]>()
-    const completedWorkoutExercises = [...workoutExercises].sort((left, right) => {
-      const leftWorkout = workoutById.get(left.workout_id)
-      const rightWorkout = workoutById.get(right.workout_id)
-      return new Date(rightWorkout?.completed_at ?? rightWorkout?.started_at ?? 0).getTime() - new Date(leftWorkout?.completed_at ?? leftWorkout?.started_at ?? 0).getTime()
-    })
-
-    for (const item of completedWorkoutExercises) {
-      const workout = workoutById.get(item.workout_id)
-      if (!workout?.completed_at || map.has(item.exercise_id)) continue
-      const itemSets = (setsByWorkoutExerciseId.get(item.id) ?? []).filter((set) => set.is_completed || set.weight !== null || set.reps !== null)
-      if (itemSets.length) {
-        map.set(item.exercise_id, itemSets)
-      }
-    }
-
-    return map
-  }, [setsByWorkoutExerciseId, workoutById, workoutExercises])
+  const { histories, previousSets: previousSetsByExerciseId } = useMemo(
+    () => buildExerciseHistories(workouts, workoutExercisesByWorkoutId, setsByWorkoutExerciseId),
+    [workouts, workoutExercisesByWorkoutId, setsByWorkoutExerciseId],
+  )
 
   const historicalRecordsByExerciseId = useMemo(() => {
     const map = new Map<string, { maxWeight: number; volume: number }>()
@@ -262,8 +245,8 @@ function SessionApp({ session }: { session: Session }) {
     const weeklyWorkoutExerciseById = new Map<string, WorkoutExercise>()
     const completedWorkoutExerciseIds = new Set<string>()
     let poundsLifted = 0
-    let bestSet: WorkoutSet | null = null
-    let bestExerciseName = ''
+    let heaviestWeight = 0
+    let heaviestExercise = 'None'
 
     for (const item of workoutExercises) {
       if (weeklyWorkoutIds.has(item.workout_id)) weeklyWorkoutExerciseById.set(item.id, item)
@@ -275,9 +258,9 @@ function SessionApp({ session }: { session: Session }) {
       completedWorkoutExerciseIds.add(workoutExercise.id)
       poundsLifted += set.weight * set.reps
 
-      if (!bestSet || (estimatedOneRepMax(set) ?? 0) > (estimatedOneRepMax(bestSet) ?? 0)) {
-        bestSet = set
-        bestExerciseName = workoutExercise ? exerciseById.get(workoutExercise.exercise_id)?.name ?? '' : ''
+      if (set.weight > heaviestWeight) {
+        heaviestWeight = set.weight
+        heaviestExercise = exerciseById.get(workoutExercise.exercise_id)?.name ?? 'Unknown exercise'
       }
     }
 
@@ -285,7 +268,7 @@ function SessionApp({ session }: { session: Session }) {
       workoutCount: weeklyCompletedWorkouts.length,
       poundsLifted,
       exercisesCompleted: completedWorkoutExerciseIds.size,
-      biggestPrExercise: bestExerciseName || (bestSet ? 'Unknown exercise' : 'None'),
+      heaviestExercise,
     }
   }, [exerciseById, sets, weeklyCompletedWorkouts, workoutExercises])
 
@@ -316,15 +299,6 @@ function SessionApp({ session }: { session: Session }) {
     setRoutineOrder(loadRoutineOrder(session.user.id))
     void loadData(true)
   }, [session.user.id])
-
-  useEffect(() => {
-    if (!selectedExercise) {
-      exerciseHistoryRequestRef.current += 1
-      setSelectedExerciseSets([])
-      return
-    }
-    void loadExerciseHistory(selectedExercise.id)
-  }, [selectedExercise])
 
   useEffect(() => setRoutineValidationError(''), [pathname])
 
@@ -366,7 +340,12 @@ function SessionApp({ session }: { session: Session }) {
       { data: routineRows, error: routineError },
     ] = await Promise.all([
       loadExerciseCatalog(supabase),
-      supabase.from('workouts').select(WORKOUT_COLUMNS).order('started_at', { ascending: false }),
+      loadPages((from, to, options) =>
+        supabase.from('workouts').select(WORKOUT_COLUMNS, options)
+          .eq('user_id', session.user.id)
+          .order('started_at', { ascending: false }).order('id')
+          .range(from, to),
+      ),
       supabase.from('routines').select(ROUTINE_COLUMNS).order('created_at', { ascending: false }),
     ])
 
@@ -456,41 +435,6 @@ function SessionApp({ session }: { session: Session }) {
 
     setRoutineExercises((data ?? []) as RoutineExercise[])
     return true
-  }
-
-  async function loadExerciseHistory(exerciseId: string) {
-    const requestId = ++exerciseHistoryRequestRef.current
-    const { data: exerciseRows, error: exerciseError } = await supabase
-      .from('workout_exercises')
-      .select(WORKOUT_EXERCISE_COLUMNS)
-      .eq('exercise_id', exerciseId)
-
-    if (requestId !== exerciseHistoryRequestRef.current) return
-
-    if (exerciseError) {
-      setStatus({ tone: 'danger', message: exerciseError.message })
-      return
-    }
-
-    const workoutExerciseIds = ((exerciseRows ?? []) as WorkoutExercise[]).map((item) => item.id)
-    if (!workoutExerciseIds.length) {
-      if (requestId !== exerciseHistoryRequestRef.current) return
-      setSelectedExerciseSets([])
-      return
-    }
-
-    const { data: setRows, error: setError } = await loadSupabaseChildren(
-      'workout_sets', WORKOUT_SET_COLUMNS, 'workout_exercise_id', workoutExerciseIds, 'set_order',
-    )
-
-    if (requestId !== exerciseHistoryRequestRef.current) return
-
-    if (setError) {
-      setStatus({ tone: 'danger', message: setError.message })
-      return
-    }
-
-    setSelectedExerciseSets((setRows ?? []) as WorkoutSet[])
   }
 
   const navigate = useCallback((nextPath: string) => {
@@ -631,34 +575,26 @@ function SessionApp({ session }: { session: Session }) {
       return
     }
 
-    const newSet = data as WorkoutSet
-    setSets((current) => [...current, newSet])
-    if (exerciseId && exerciseId === selectedExercise?.id) {
-      setSelectedExerciseSets((current) => [...current, newSet])
-    }
+    setSets((current) => [...current, data as WorkoutSet])
   }
 
   async function updateSet(set: WorkoutSet, patch: Partial<WorkoutSet>) {
     const next = { ...set, ...patch }
     setSets((current) => current.map((candidate) => (candidate.id === set.id ? next : candidate)))
-    setSelectedExerciseSets((current) => current.map((candidate) => (candidate.id === set.id ? next : candidate)))
 
     const { error } = await supabase.from('workout_sets').update(patch).eq('id', set.id)
     if (error) {
       setSets((current) => current.map((candidate) => (candidate.id === set.id ? set : candidate)))
-      setSelectedExerciseSets((current) => current.map((candidate) => (candidate.id === set.id ? set : candidate)))
       setStatus({ tone: 'danger', message: error.message })
     }
   }
 
   async function deleteSet(set: WorkoutSet) {
     setSets((current) => current.filter((candidate) => candidate.id !== set.id))
-    setSelectedExerciseSets((current) => current.filter((candidate) => candidate.id !== set.id))
 
     const { error } = await supabase.from('workout_sets').delete().eq('id', set.id)
     if (error) {
       setSets((current) => [...current, set].sort((left, right) => left.set_order - right.set_order))
-      setSelectedExerciseSets((current) => [...current, set].sort((left, right) => left.set_order - right.set_order))
       setStatus({ tone: 'danger', message: error.message })
     }
   }
@@ -1060,8 +996,9 @@ function SessionApp({ session }: { session: Session }) {
       {selectedExercise ? (
         <ExerciseDetails
           exercise={selectedExercise}
-          sets={selectedExerciseSets}
-          open={Boolean(selectedExercise)}
+          history={histories.get(selectedExercise.id) ?? []}
+          isLoading={isInitialLoading}
+          hasError={Boolean(loadError)}
           onClose={() => setSelectedExercise(null)}
           action={renderExerciseDetailsAction(selectedExercise)}
         />
@@ -1289,21 +1226,17 @@ async function loadSupabaseChildren(
   ids: string[],
   order: string,
 ) {
-  const data: Record<string, unknown>[] = []
+  const data: unknown[] = []
   for (let offset = 0; offset < ids.length; offset += CHILD_QUERY_ID_BATCH_SIZE) {
     const batch = ids.slice(offset, offset + CHILD_QUERY_ID_BATCH_SIZE)
-    for (let from = 0; ; from += CHILD_QUERY_PAGE_SIZE) {
-      const result = await supabase
-        .from(table)
-        .select(columns)
+    const result = await loadPages((from, to, options) =>
+      supabase.from(table).select(columns, options)
         .in(foreignKey, batch)
-        .order(order)
-        .order('id')
-        .range(from, from + CHILD_QUERY_PAGE_SIZE - 1)
-      if (result.error) return { data: null, error: result.error }
-      data.push(...((result.data ?? []) as unknown as Record<string, unknown>[]))
-      if ((result.data?.length ?? 0) < CHILD_QUERY_PAGE_SIZE) break
-    }
+        .order(order).order('id')
+        .range(from, to),
+    )
+    if (result.error) return { data: null, error: result.error }
+    data.push(...result.data)
   }
   return { data, error: null }
 }

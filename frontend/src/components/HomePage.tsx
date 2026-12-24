@@ -6,7 +6,7 @@ type WeeklySummary = {
   workoutCount: number
   poundsLifted: number
   exercisesCompleted: number
-  biggestPrExercise: string
+  heaviestExercise: string
 }
 
 type HomePageProps = {
@@ -54,7 +54,7 @@ export function HomePage({
           <MetricCard label="Workouts" value={String(weeklySummary.workoutCount)} valueClassName="text-accent-blue" />
           <MetricCard label="Pounds Lifted" value={formatNumber(weeklySummary.poundsLifted)} />
           <MetricCard label="Exercises" value={String(weeklySummary.exercisesCompleted)} />
-          <MetricCard label="Biggest PR" value={weeklySummary.biggestPrExercise} valueClassName="line-clamp-2" />
+          <MetricCard label="Heaviest Lift" value={weeklySummary.heaviestExercise} valueClassName="line-clamp-2" />
         </div>
       </SurfaceCard>
 

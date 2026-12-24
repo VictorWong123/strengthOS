@@ -22,7 +22,9 @@ export function ExerciseSummary({
 }: ExerciseSummaryProps) {
   return (
     <div className={cn('flex min-h-[72px] items-center gap-3', className)}>
-      {showThumbnail ? <ExerciseThumbnail exercise={exercise} onOpenDetails={onOpenDetails} /> : null}
+      {showThumbnail && (exercise.thumbnail_url || exercise.image_url)
+        ? <ExerciseThumbnail exercise={exercise} onOpenDetails={onOpenDetails} />
+        : null}
       <button
         type="button"
         className="min-w-0 flex-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card"
