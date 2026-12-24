@@ -19,6 +19,7 @@ import { RestDurationSheet } from './workout-logger/RestDurationSheet'
 import { RestTimer } from './workout-logger/RestTimer'
 import { WorkoutTimer } from './workout-logger/WorkoutTimer'
 import { formatRestDuration } from './workout-logger/formatters'
+import type { WorkoutRest } from './workout-logger/useWorkoutRest'
 
 export { ActiveWorkoutExerciseCard, RestTimer, WorkoutTimer }
 export { SetRow } from './workout-logger/SetRow'
@@ -26,6 +27,7 @@ export { SetRow } from './workout-logger/SetRow'
 type Props = {
   isLoading?: boolean
   workout: Workout | null
+  rest: WorkoutRest
   workoutExercises: WorkoutExercise[]
   sets: WorkoutSet[]
   exerciseById: Map<string, Exercise>
@@ -52,6 +54,7 @@ type RestTimerTarget =
 export function WorkoutLogger({
   isLoading = false,
   workout,
+  rest,
   workoutExercises,
   sets,
   exerciseById,
@@ -77,9 +80,7 @@ export function WorkoutLogger({
   const [nameDraft, setNameDraft] = useState(workout?.name ?? '')
   const [notesDraft, setNotesDraft] = useState(workout?.notes ?? '')
   const [workoutRestSeconds, setWorkoutRestSeconds] = useState(loadWorkoutRestSeconds)
-  const [exerciseRestSeconds, setExerciseRestSeconds] = useState<Map<string, number>>(() => new Map())
   const [restTimerTarget, setRestTimerTarget] = useState<RestTimerTarget | null>(null)
-  const [restEndAt, setRestEndAt] = useState<number | null>(null)
   const [isFinishSheetOpen, setIsFinishSheetOpen] = useState(false)
   const [isDiscardConfirmOpen, setIsDiscardConfirmOpen] = useState(false)
 
@@ -93,32 +94,23 @@ export function WorkoutLogger({
   }, [workoutRestSeconds])
 
   useEffect(() => {
-    setExerciseRestSeconds(new Map())
-    setRestEndAt(null)
+    setRestTimerTarget(null)
     setIsFinishSheetOpen(false)
     setIsDiscardConfirmOpen(false)
   }, [workout?.id])
 
   const selectedRestSeconds =
     restTimerTarget?.kind === 'exercise'
-      ? exerciseRestSeconds.get(restTimerTarget.workoutExerciseId) ?? workoutRestSeconds
+      ? rest.overrides.get(restTimerTarget.workoutExerciseId) ?? workoutRestSeconds
       : workoutRestSeconds
 
   function saveRestSeconds(seconds: number) {
     if (restTimerTarget?.kind === 'exercise') {
-      setExerciseRestSeconds((current) => {
-        const next = new Map(current)
-        next.set(restTimerTarget.workoutExerciseId, seconds)
-        return next
-      })
+      rest.setExerciseRest(restTimerTarget.workoutExerciseId, seconds)
     } else {
       setWorkoutRestSeconds(seconds)
     }
     setRestTimerTarget(null)
-  }
-
-  function startRestTimer(seconds: number) {
-    setRestEndAt(Date.now() + seconds * 1000)
   }
 
   if (!workout && isLoading) {
@@ -155,7 +147,7 @@ export function WorkoutLogger({
             Finish
           </button>
         </div>
-        {restEndAt ? <RestTimer endAt={restEndAt} onClear={() => setRestEndAt(null)} /> : null}
+        {rest.endAt ? <RestTimer key={rest.endAt} endAt={rest.endAt} onClear={rest.clear} /> : null}
         <SurfaceCard className="divide-y divide-app-border px-4 py-0">
           <Field label="Workout name" inline>
             <Input
@@ -196,8 +188,8 @@ export function WorkoutLogger({
               }}
               onAddSet={() => onAddSet(item.id)}
               workoutRestSeconds={workoutRestSeconds}
-              restSecondsOverride={exerciseRestSeconds.get(item.id) ?? null}
-              onStartRestTimer={startRestTimer}
+              restSecondsOverride={rest.overrides.get(item.id) ?? null}
+              onStartRestTimer={rest.start}
               onChangeRestSeconds={() => {
                 const exercise = exerciseById.get(item.exercise_id)
                 setRestTimerTarget({ kind: 'exercise', workoutExerciseId: item.id, exerciseName: exercise?.name ?? null })

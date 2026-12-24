@@ -70,6 +70,7 @@ export function ActiveWorkoutExerciseCard({
           <SetRow
             key={set.id}
             set={set}
+            exerciseName={exercise?.name ?? 'Exercise'}
             displayOrder={index + 1}
             previousSet={previousSets[index] ?? null}
             onUpdateSet={onUpdateSet}

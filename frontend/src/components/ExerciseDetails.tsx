@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { bestCompletedSet, estimatedOneRepMax } from '../lib/performance'
 import type { Exercise, WorkoutSet } from '../lib/types'
 import { ExerciseMedia } from './ExerciseMedia'
 import { Badge, SurfaceCard, TextButton } from './ui'
+import { useOverlayBehavior } from './ui/overlayBehavior'
 
 type Props = {
   exercise: Exercise
@@ -13,17 +14,26 @@ type Props = {
 }
 
 export function ExerciseDetails({ exercise, sets, open = true, onClose, action }: Props) {
+  const titleId = useId()
+  const containerRef = useOverlayBehavior(open, onClose)
   const bestSet = bestCompletedSet(sets)
   const bestE1rm = bestSet ? estimatedOneRepMax(bestSet) : null
 
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-overlay p-4 pt-[max(1rem,env(safe-area-inset-top))]" role="dialog" aria-modal="true">
+    <div
+      ref={containerRef}
+      className="fixed inset-0 z-50 overflow-y-auto bg-overlay p-4 pt-[max(1rem,env(safe-area-inset-top))]"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      tabIndex={-1}
+    >
       <SurfaceCard className="mx-auto max-w-app space-y-5 shadow-panel">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="text-2xl font-semibold">{exercise.name}</h2>
+            <h2 id={titleId} className="text-2xl font-semibold">{exercise.name}</h2>
             <div className="mt-2 flex flex-wrap gap-2">
               <Badge className="bg-surface-blue text-accent-blue">{exercise.equipment ?? 'No equipment'}</Badge>
               {exercise.primary_muscle ? <Badge>{exercise.primary_muscle}</Badge> : null}

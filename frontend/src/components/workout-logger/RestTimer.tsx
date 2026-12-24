@@ -6,8 +6,13 @@ export function RestTimer({ endAt, onClear }: { endAt: number; onClear: () => vo
   const [now, setNow] = useState(() => Date.now())
 
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 1000)
-    return () => window.clearInterval(timer)
+    const update = () => setNow(Date.now())
+    const timer = window.setInterval(update, 1000)
+    document.addEventListener('visibilitychange', update)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', update)
+    }
   }, [])
 
   const remainingMs = Math.max(0, endAt - now)
@@ -17,6 +22,8 @@ export function RestTimer({ endAt, onClear }: { endAt: number; onClear: () => vo
     if (remainingMs > 0) return
     onClear()
   }, [onClear, remainingMs])
+
+  if (!remainingMs) return null
 
   return (
     <div className="flex items-center justify-between rounded-2xl border border-accent-done/20 bg-surface-success px-4 py-3 text-sm">

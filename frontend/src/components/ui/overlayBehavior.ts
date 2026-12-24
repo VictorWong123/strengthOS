@@ -1,60 +1,61 @@
 // Shared focus and keyboard behavior for modal overlays.
-import { useEffect, useRef } from 'react'
+import { useEffectEvent, useLayoutEffect, useRef } from 'react'
 
-const OVERLAY_FOCUSABLE = [
-  'a[href]',
-  'button:not([disabled])',
-  'textarea:not([disabled])',
-  'input:not([disabled])',
-  'select:not([disabled])',
-  '[tabindex]:not([tabindex="-1"])',
-].join(',')
+// A confirmation or exercise dialog can open over an existing sheet.
+const openOverlays: HTMLElement[] = []
+const FOCUSABLE = 'a[href], button, textarea, input, select, video[controls], [tabindex]'
+
+function tabStops(container: HTMLElement) {
+  return [...container.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+    (element) => element.tabIndex >= 0 && !element.matches(':disabled') && element.getClientRects().length > 0,
+  )
+}
 
 export function useOverlayBehavior(open: boolean, onClose: () => void) {
   const containerRef = useRef<HTMLDivElement | null>(null)
+  const close = useEffectEvent(onClose)
 
-  useEffect(() => {
-    if (!open) return
-
+  useLayoutEffect(() => {
     const container = containerRef.current
-    const focusable = container?.querySelector<HTMLElement>(OVERLAY_FOCUSABLE)
-    ;(focusable ?? container)?.focus()
+    if (!open || !container) return
+
+    const opener = document.activeElement
+    openOverlays.push(container)
+    const initial = tabStops(container)[0] ?? container
+    initial.focus({ preventScroll: true })
 
     function handleKeyDown(event: KeyboardEvent) {
+      if (!container || event.defaultPrevented || openOverlays.at(-1) !== container) return
       if (event.key === 'Escape') {
         event.preventDefault()
-        onClose()
+        close()
         return
       }
+      if (event.key !== 'Tab') return
 
-      if (event.key !== 'Tab' || !container) return
+      const elements = tabStops(container)
+      const active = document.activeElement
+      const first = elements[0] ?? container
+      const last = elements.at(-1) ?? container
+      const boundary = event.shiftKey ? first : last
 
-      const elements = [...container.querySelectorAll<HTMLElement>(OVERLAY_FOCUSABLE)].filter(
-        (element) => !element.hasAttribute('disabled'),
-      )
-      if (!elements.length) {
+      if (active === boundary || active === container || !container.contains(active)) {
         event.preventDefault()
-        container.focus()
-        return
-      }
-
-      const first = elements[0]
-      const last = elements[elements.length - 1]
-
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault()
-        last.focus()
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault()
-        first.focus()
+        const target = event.shiftKey ? last : first
+        target.focus()
       }
     }
 
     window.addEventListener('keydown', handleKeyDown)
     return () => {
       window.removeEventListener('keydown', handleKeyDown)
+      const wasTop = openOverlays.at(-1) === container
+      openOverlays.splice(openOverlays.indexOf(container), 1)
+      if (wasTop && opener instanceof HTMLElement && opener.isConnected) {
+        opener.focus({ preventScroll: true })
+      }
     }
-  }, [open, onClose])
+  }, [open])
 
   return containerRef
 }

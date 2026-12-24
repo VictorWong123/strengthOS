@@ -35,4 +35,16 @@ for (const [days, expected] of [[7, 210.5], [30, 220], [90, 240], [180, 250], [3
 const week = buildAnalyticsSummary(data, 7, now)
 assert.equal(week.personalRecords.find((record) => record.exerciseId === 'bench').date.toISOString(), '2026-12-18T12:00:00.000Z')
 assert.deepEqual(week.muscleGroups.map((group) => [group.muscle, group.percentage]), [['Chest', 59], ['Back', 41]])
+
+// Logging a set in an active workout must not change records or training volume.
+const session = { ...workout('current', now.toISOString()), completed_at: null }
+const withSession = {
+  ...data,
+  workouts: [...data.workouts, session],
+  workoutExercises: [...data.workoutExercises, workoutExercise('current-bench', 'current', 'bench')],
+  sets: [...data.sets, set('current-bench', 250, 8)],
+}
+assert.deepEqual(buildAnalyticsSummary(withSession, 7, now), week)
+session.completed_at = now.toISOString()
+assert.equal(buildAnalyticsSummary(withSession, 7, now).personalRecords[0].weight, 250)
 console.log('analytics summary tests passed')

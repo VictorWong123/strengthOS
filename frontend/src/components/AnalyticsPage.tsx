@@ -24,7 +24,7 @@ export function AnalyticsPage({ exercises, workouts, workoutExercises, sets }: A
   const setsByWorkoutExerciseId = useMemo(() => groupBy(sets, (set) => set.workout_exercise_id), [sets])
 
   const workoutDates = useMemo(
-    () => workouts.map((workout) => workout.completed_at ?? workout.started_at).filter(Boolean),
+    () => workouts.map((workout) => workout.completed_at).filter((date) => date !== null),
     [workouts],
   )
   const insights = useMemo(
@@ -37,7 +37,7 @@ export function AnalyticsPage({ exercises, workouts, workoutExercises, sets }: A
     for (const item of workoutExercises) {
       const workout = workoutById.get(item.workout_id)
       const itemSets = setsByWorkoutExerciseId.get(item.id) ?? []
-      if (workout && itemSets.some(isLiftSet)) ids.add(item.exercise_id)
+      if (workout?.completed_at && itemSets.some(isLiftSet)) ids.add(item.exercise_id)
     }
 
     return exercises
@@ -59,12 +59,12 @@ export function AnalyticsPage({ exercises, workouts, workoutExercises, sets }: A
       .filter((item) => item.exercise_id === selectedExerciseId)
       .map((item): ExerciseSession | null => {
         const workout = workoutById.get(item.workout_id)
-        if (!workout) return null
+        if (!workout?.completed_at) return null
 
         const itemSets = (setsByWorkoutExerciseId.get(item.id) ?? []).filter(isLiftSet)
         if (!itemSets.length) return null
 
-        const dateValue = workout.completed_at ?? workout.started_at
+        const dateValue = workout.completed_at
         const volume = itemSets.reduce((total, set) => total + (set.weight ?? 0) * (set.reps ?? 0), 0)
         const maxWeight = Math.max(...itemSets.map((set) => set.weight ?? 0))
 

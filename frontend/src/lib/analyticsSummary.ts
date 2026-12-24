@@ -45,9 +45,9 @@ function buildLifts(exercises: Exercise[], workouts: Workout[], workoutExercises
     const item = workoutExerciseById.get(set.workout_exercise_id)
     const workout = item ? workoutById.get(item.workout_id) : undefined
     const exercise = item ? exerciseById.get(item.exercise_id) : undefined
-    if (!workout || !exercise) continue
+    if (!workout?.completed_at || !exercise) continue
     lifts.push({
-      date: new Date(workout.completed_at ?? workout.started_at),
+      date: new Date(workout.completed_at),
       exerciseId: exercise.id,
       exerciseName: exercise.name,
       muscle: exercise.primary_muscle ?? 'Uncategorized',

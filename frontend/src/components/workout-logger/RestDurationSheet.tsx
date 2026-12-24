@@ -1,9 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useRef } from 'react'
 import { BottomSheet, PrimaryButton, SecondaryButton } from '../ui'
-import { RestWheel } from './RestWheel'
-
-const REST_MINUTES = Array.from({ length: 60 }, (_, index) => index)
-const REST_SECONDS = Array.from({ length: 60 }, (_, index) => index)
+import { RestWheel, type RestWheelHandle } from './RestWheel'
 
 export function RestDurationSheet({
   open,
@@ -18,15 +15,13 @@ export function RestDurationSheet({
   onClose: () => void
   onSave: (seconds: number) => void
 }) {
-  const [minutes, setMinutes] = useState(() => Math.floor(value / 60))
-  const [seconds, setSeconds] = useState(() => value % 60)
+  const minutes = useRef<RestWheelHandle>(null)
+  const seconds = useRef<RestWheelHandle>(null)
 
-  useEffect(() => {
-    setMinutes(Math.floor(value / 60))
-    setSeconds(value % 60)
-  }, [value, open])
-
-  const nextSeconds = Math.max(1, minutes * 60 + seconds)
+  function save() {
+    if (!minutes.current || !seconds.current) return
+    onSave(Math.max(1, minutes.current.readValue() * 60 + seconds.current.readValue()))
+  }
 
   return (
     <BottomSheet
@@ -39,15 +34,15 @@ export function RestDurationSheet({
           <SecondaryButton className="flex-1" onClick={onClose}>
             Cancel
           </SecondaryButton>
-          <PrimaryButton className="flex-1" onClick={() => onSave(nextSeconds)}>
+          <PrimaryButton className="flex-1" onClick={save}>
             Set
           </PrimaryButton>
         </div>
       }
     >
       <div className="grid grid-cols-2 gap-3">
-        <RestWheel label="Min" value={minutes} values={REST_MINUTES} onChange={setMinutes} />
-        <RestWheel label="Sec" value={seconds} values={REST_SECONDS} onChange={setSeconds} />
+        <RestWheel ref={minutes} label="Min" initialValue={Math.floor(value / 60)} />
+        <RestWheel ref={seconds} label="Sec" initialValue={value % 60} />
       </div>
     </BottomSheet>
   )

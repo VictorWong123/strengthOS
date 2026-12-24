@@ -13,6 +13,7 @@ import { ProfilePage } from './components/ProfilePage'
 import { RoutineEditorPage } from './components/RoutineEditorPage'
 import { RoutineActionList } from './components/RoutineUI'
 import { WorkoutPage } from './components/WorkoutPage'
+import { useWorkoutRest } from './components/workout-logger/useWorkoutRest'
 import {
   AppShell,
   BottomSheet,
@@ -159,10 +160,10 @@ function SessionApp({ session }: { session: Session }) {
   const [selectedExerciseSets, setSelectedExerciseSets] = useState<WorkoutSet[]>([])
   const [selectedRoutineId, setSelectedRoutineId] = useState<string | null>(null)
   const [routineToDelete, setRoutineToDelete] = useState<Routine | null>(null)
-  const [routineDraft, setRoutineDraft] = useState<RoutineDraft | null>(null)
+  // Keep unsaved edits in this signed-in session, independently for each editor.
+  const [routineDrafts, setRoutineDrafts] = useState(() => new Map<string, RoutineDraft>())
   const [routineValidationError, setRoutineValidationError] = useState('')
   const [isSavingRoutine, setIsSavingRoutine] = useState(false)
-  const [pendingRoutineExercises, setPendingRoutineExercises] = useState<Exercise[]>([])
 
   const [exercises, setExercises] = useState<Exercise[]>([])
   const [workouts, setWorkouts] = useState<Workout[]>([])
@@ -178,6 +179,7 @@ function SessionApp({ session }: { session: Session }) {
   const routineById = useMemo(() => new Map(routines.map((routine) => [routine.id, routine])), [routines])
   const workoutById = useMemo(() => new Map(workouts.map((workout) => [workout.id, workout])), [workouts])
   const activeWorkout = useMemo(() => workouts.find((workout) => !workout.completed_at) ?? null, [workouts])
+  const workoutRest = useWorkoutRest(activeWorkout?.id)
 
   const workoutExercisesByWorkoutId = useMemo(() => groupBy(workoutExercises, (item) => item.workout_id), [workoutExercises])
   const setsByWorkoutExerciseId = useMemo(() => groupBy(sets, (set) => set.workout_exercise_id), [sets])
@@ -325,36 +327,35 @@ function SessionApp({ session }: { session: Session }) {
     void loadExerciseHistory(selectedExercise.id)
   }, [selectedExercise])
 
-  useEffect(() => {
-    if (route.name !== 'routine-new' && route.name !== 'routine-edit') {
-      setRoutineValidationError('')
-      return
-    }
+  useEffect(() => setRoutineValidationError(''), [pathname])
 
-    if (route.name === 'routine-edit' && (isInitialLoading || loadError)) return
-
-    const sourceKey = route.name === 'routine-new' ? 'new' : route.routineId
-    if (routineDraft?.sourceKey === sourceKey) return
-
+  const routineDraft = useMemo(() => {
     if (route.name === 'routine-new') {
-      setRoutineDraft(buildRoutineDraft({ sourceKey, exercises: pendingRoutineExercises, exerciseById }))
-      setPendingRoutineExercises([])
-      return
+      return routineDrafts.get('new') ?? buildRoutineDraft({ exerciseById })
     }
-
+    if (route.name !== 'routine-edit' || isInitialLoading || loadError) return null
     const routine = routineById.get(route.routineId)
-    const items = routineExercisesByRoutineId.get(route.routineId) ?? []
-    if (!routine) return
+    if (!routine) return null
+    return routineDrafts.get(routine.id) ?? buildRoutineDraft({
+      routine,
+      routineExercises: routineExercisesByRoutineId.get(routine.id),
+      exerciseById,
+    })
+  }, [exerciseById, isInitialLoading, loadError, route, routineById, routineDrafts, routineExercisesByRoutineId])
 
-    setRoutineDraft(
-      buildRoutineDraft({
-        sourceKey,
-        routine,
-        routineExercises: items,
-        exerciseById,
-      }),
-    )
-  }, [exerciseById, isInitialLoading, loadError, pendingRoutineExercises, route, routineById, routineDraft?.sourceKey, routineExercisesByRoutineId])
+  function updateRoutineDraft(update: (draft: RoutineDraft) => RoutineDraft) {
+    if (!routineDraft) return
+    const { sourceKey } = routineDraft
+    setRoutineDrafts((current) => new Map(current).set(sourceKey, update(current.get(sourceKey) ?? routineDraft)))
+  }
+
+  function clearRoutineDraft(sourceKey: string) {
+    setRoutineDrafts((current) => {
+      const next = new Map(current)
+      next.delete(sourceKey)
+      return next
+    })
+  }
 
   async function loadData(showLoading: boolean) {
     if (showLoading) setIsInitialLoading(true)
@@ -495,7 +496,6 @@ function SessionApp({ session }: { session: Session }) {
 
   const navigate = useCallback((nextPath: string) => {
     if (nextPath === pathname) return
-    if (nextPath === '/routines/new') setRoutineDraft(null)
     window.history.pushState({}, '', nextPath)
     setPathname(nextPath)
     window.scrollTo({ top: 0, behavior: 'auto' })
@@ -782,6 +782,7 @@ function SessionApp({ session }: { session: Session }) {
     })
     setRoutineToDelete(null)
     setSelectedRoutineId(null)
+    clearRoutineDraft(target.id)
     setStatus(null)
   }
 
@@ -822,17 +823,18 @@ function SessionApp({ session }: { session: Session }) {
   }
 
   function addExerciseToRoutineDraft(exercise: Exercise) {
-    setRoutineDraft((current) => {
-      if (!current) return current
+    const id = `draft-${exercise.id}-${crypto.randomUUID()}`
+    const createdAt = new Date().toISOString()
+    updateRoutineDraft((current) => {
       const item = buildDraftRoutineExercise({
-        id: `draft-${exercise.id}-${crypto.randomUUID()}`,
+        id,
         routine_id: current.routineId ?? 'draft',
         exercise_id: exercise.id,
         exercise_order: current.exercises.length,
         target_sets: null,
         target_reps: null,
         notes: null,
-        created_at: new Date().toISOString(),
+        created_at: createdAt,
       }, exercise)
 
       return {
@@ -939,13 +941,12 @@ function SessionApp({ session }: { session: Session }) {
     }
     setIsSavingRoutine(false)
     setStatus(null)
-    setRoutineDraft(null)
-    navigate('/workout')
+    clearRoutineDraft(routineDraft.sourceKey)
+    if (window.location.pathname === pathname) navigate('/workout')
   }
 
   function discardRoutineDraft() {
-    setRoutineDraft(null)
-    setPendingRoutineExercises([])
+    if (routineDraft) clearRoutineDraft(routineDraft.sourceKey)
     setRoutineValidationError('')
     navigate('/workout')
   }
@@ -954,8 +955,7 @@ function SessionApp({ session }: { session: Session }) {
     exerciseId: string,
     patch: Partial<Pick<DraftRoutineExercise, 'target_sets' | 'minReps' | 'maxReps' | 'targetRpe'>>,
   ) {
-    setRoutineDraft((current) => {
-      if (!current) return current
+    updateRoutineDraft((current) => {
       return {
         ...current,
         exercises: current.exercises.map((item) => (item.id === exerciseId ? { ...item, ...patch } : item)),
@@ -964,8 +964,7 @@ function SessionApp({ session }: { session: Session }) {
   }
 
   function moveRoutineExercise(exerciseId: string, direction: -1 | 1) {
-    setRoutineDraft((current) => {
-      if (!current) return current
+    updateRoutineDraft((current) => {
       const index = current.exercises.findIndex((item) => item.id === exerciseId)
       const nextIndex = index + direction
       if (index < 0 || nextIndex < 0 || nextIndex >= current.exercises.length) return current
@@ -981,8 +980,7 @@ function SessionApp({ session }: { session: Session }) {
   }
 
   function removeRoutineExercise(exerciseId: string) {
-    setRoutineDraft((current) => {
-      if (!current) return current
+    updateRoutineDraft((current) => {
       return {
         ...current,
         exercises: current.exercises
@@ -1072,23 +1070,13 @@ function SessionApp({ session }: { session: Session }) {
     </AppShell>
   )
 
-  function addToRoutineFlow(exercise: Exercise) {
-    if (pickerMode === 'routine' || route.name === 'routine-new' || route.name === 'routine-edit') {
-      addExerciseToRoutineDraft(exercise)
-      return
-    }
-
-    setPendingRoutineExercises([exercise])
-    navigate('/routines/new')
-  }
-
   function renderExerciseDetailsAction(exercise: Exercise) {
     if (selectedExerciseSource === 'active-workout') return null
     if (selectedExerciseSource === 'routine' || route.name === 'routine-new' || route.name === 'routine-edit') {
       return (
         <PrimaryButton
           onClick={() => {
-            addToRoutineFlow(exercise)
+            addExerciseToRoutineDraft(exercise)
             setSelectedExercise(null)
             setPickerMode(null)
           }}
@@ -1154,6 +1142,7 @@ function SessionApp({ session }: { session: Session }) {
             banners={renderBanners()}
             isLoading={isInitialLoading}
             workout={activeWorkout}
+            rest={workoutRest}
             workoutExercises={activeWorkoutExercises}
             sets={activeWorkoutSets}
             exerciseById={exerciseById}
@@ -1176,7 +1165,7 @@ function SessionApp({ session }: { session: Session }) {
           <AnalyticsRoutePage
             banners={renderBanners()}
             exercises={exercises}
-            workouts={workouts}
+            workouts={completedWorkouts}
             workoutExercises={workoutExercises}
             sets={sets}
             isLoading={isInitialLoading}
@@ -1195,8 +1184,8 @@ function SessionApp({ session }: { session: Session }) {
             validationError={routineValidationError}
             isSaving={isSavingRoutine}
             onBack={discardRoutineDraft}
-            onNameChange={(value) => setRoutineDraft((current) => (current ? { ...current, name: value } : current))}
-            onNotesChange={(value) => setRoutineDraft((current) => (current ? { ...current, notes: value } : current))}
+            onNameChange={(name) => updateRoutineDraft((current) => ({ ...current, name }))}
+            onNotesChange={(notes) => updateRoutineDraft((current) => ({ ...current, notes }))}
             onAddExercise={openRoutinePicker}
             onSave={() => void saveRoutine()}
             onCancel={discardRoutineDraft}
@@ -1389,43 +1378,21 @@ function insertAfter(current: string[], existingId: string, nextId: string) {
 }
 
 function buildRoutineDraft({
-  sourceKey,
   routine,
-  routineExercises,
-  exercises,
+  routineExercises = [],
   exerciseById,
 }: {
-  sourceKey: string
   routine?: Routine
   routineExercises?: RoutineExercise[]
-  exercises?: Exercise[]
   exerciseById: Map<string, Exercise>
-}) {
-  const baseExercises = routineExercises?.length
-    ? routineExercises.map((item) => buildDraftRoutineExercise(item, exerciseById.get(item.exercise_id) ?? null))
-    : (exercises ?? []).map((exercise, index) =>
-        buildDraftRoutineExercise(
-          {
-            id: `draft-${exercise.id}-${index}`,
-            routine_id: routine?.id ?? 'draft',
-            exercise_id: exercise.id,
-            exercise_order: index,
-            target_sets: null,
-            target_reps: null,
-            notes: null,
-            created_at: new Date().toISOString(),
-          },
-          exercise,
-        ),
-      )
-
+}): RoutineDraft {
   return {
-    sourceKey,
+    sourceKey: routine?.id ?? 'new',
     routineId: routine?.id ?? null,
     title: routine ? 'Edit Routine' : 'New Routine',
     name: routine?.name ?? '',
     notes: routine?.notes ?? '',
-    exercises: baseExercises,
+    exercises: routineExercises.map((item) => buildDraftRoutineExercise(item, exerciseById.get(item.exercise_id) ?? null)),
   }
 }
 

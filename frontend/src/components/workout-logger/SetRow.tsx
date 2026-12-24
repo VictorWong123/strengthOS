@@ -8,6 +8,7 @@ const setInputClass = 'min-h-11 min-w-0 rounded-lg bg-surface-input/60 px-0 py-2
 
 export const SetRow = memo(function SetRow({
   set,
+  exerciseName,
   displayOrder,
   previousSet,
   onUpdateSet,
@@ -15,6 +16,7 @@ export const SetRow = memo(function SetRow({
   onCompleteSet,
 }: {
   set: WorkoutSet
+  exerciseName: string
   displayOrder: number
   previousSet: WorkoutSet | null
   onUpdateSet: (set: WorkoutSet, patch: Partial<WorkoutSet>) => void
@@ -48,6 +50,14 @@ export const SetRow = memo(function SetRow({
     onUpdateSet(set, { [field]: nextValue })
   }
 
+  function copyPreviousSet() {
+    if (!previousSet) return
+    const patch: Partial<WorkoutSet> = {}
+    if (previousSet.weight !== null) patch.weight = previousSet.weight
+    if (previousSet.reps !== null) patch.reps = previousSet.reps
+    if (patch.weight !== undefined || patch.reps !== undefined) onUpdateSet(set, patch)
+  }
+
   function toggleCompleted() {
     const isCompleting = !set.is_completed
     onUpdateSet(set, {
@@ -63,21 +73,12 @@ export const SetRow = memo(function SetRow({
       <button
         type="button"
         className="min-h-11 min-w-0 rounded-lg text-xs text-text-secondary active:bg-surface-blue focus-visible:-outline-offset-2 focus-visible:outline-accent-blue"
-        onClick={() => {
-          if (!previousSet) return
-          if (previousSet.weight !== null) {
-            setWeightDraft(formatValue(previousSet.weight))
-            onUpdateSet(set, { weight: previousSet.weight })
-          }
-          if (previousSet.reps !== null) {
-            setRepsDraft(formatValue(previousSet.reps))
-            onUpdateSet(set, { reps: previousSet.reps })
-          }
-        }}
+        onClick={copyPreviousSet}
       >
         {previousSet ? formatPreviousSet(previousSet) : '--'}
       </button>
       <Input
+        aria-label={`${exerciseName}, set ${displayOrder}, weight in pounds`}
         inputMode="decimal"
         className={setInputClass}
         value={weightDraft}
@@ -86,6 +87,7 @@ export const SetRow = memo(function SetRow({
         onBlur={() => commitNumber('weight', weightDraft)}
       />
       <Input
+        aria-label={`${exerciseName}, set ${displayOrder}, reps`}
         inputMode="numeric"
         className={setInputClass}
         value={repsDraft}

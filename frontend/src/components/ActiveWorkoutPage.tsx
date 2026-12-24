@@ -1,12 +1,14 @@
 import type { ReactNode } from 'react'
 import type { Exercise, ExerciseRecord, Workout, WorkoutExercise, WorkoutSet } from '../lib/types'
 import { WorkoutLogger } from './WorkoutLogger'
+import type { WorkoutRest } from './workout-logger/useWorkoutRest'
 import { MobileHeader } from './ui'
 
 type ActiveWorkoutPageProps = {
   banners: ReactNode
   isLoading: boolean
   workout: Workout | null
+  rest: WorkoutRest
   workoutExercises: WorkoutExercise[]
   sets: WorkoutSet[]
   exerciseById: Map<string, Exercise>
@@ -27,6 +29,7 @@ export function ActiveWorkoutPage({
   banners,
   isLoading,
   workout,
+  rest,
   workoutExercises,
   sets,
   exerciseById,
@@ -52,6 +55,7 @@ export function ActiveWorkoutPage({
       <WorkoutLogger
         isLoading={isLoading}
         workout={workout}
+        rest={rest}
         workoutExercises={workoutExercises}
         sets={sets}
         exerciseById={exerciseById}
