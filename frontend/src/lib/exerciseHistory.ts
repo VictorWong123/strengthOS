@@ -2,7 +2,6 @@ import type { Workout, WorkoutExercise, WorkoutSet } from './types'
 
 export type ExerciseHistorySession = {
   workoutId: string
-  name: string
   completedAt: string
   sets: WorkoutSet[]
 }
@@ -29,7 +28,7 @@ export function buildExerciseHistories(
       if (last?.workoutId === workout.id) {
         last.sets.push(...sets)
       } else {
-        history.push({ workoutId: workout.id, name: workout.name, completedAt: workout.completed_at, sets })
+        history.push({ workoutId: workout.id, completedAt: workout.completed_at, sets })
       }
       histories.set(block.exercise_id, history)
     }
