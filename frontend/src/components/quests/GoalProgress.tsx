@@ -1,53 +1,67 @@
-// Keep earned quests in place and give each metric its own progress bar.
-import { CircleCheck } from 'lucide-react'
+// Group each period by date. Completed rows keep their check and reward.
+import { ChevronRight, CircleCheck } from 'lucide-react'
 import { goalLabel, periodDates, progressCount, type Cadence, type QuestPeriod } from '../../lib/quests'
 import { cn } from '../ui'
 import { Points } from './Points'
 
-type ProgressProps = { cadence: Cadence; period: QuestPeriod; timezone: string }
+type ProgressProps = {
+  cadence: Cadence
+  period: QuestPeriod
+  timezone: string
+  onFindWorkout?: () => void
+}
 
-export function GoalProgress({ cadence, period, timezone }: ProgressProps) {
-  const weekly = cadence === 'weekly'
+export function GoalProgress({ cadence, period, timezone, onFindWorkout }: ProgressProps) {
   return (
-    <section className="space-y-3 rounded-card bg-surface-page p-3 min-[375px]:p-4">
-      <div className="flex flex-wrap items-center justify-between gap-x-1">
-        <h4 className="text-base font-bold">{weekly ? 'This week' : 'This month'}</h4>
-        <span className="text-sm font-medium text-text-secondary">{periodDates(period, timezone)}</span>
+    <section className="space-y-3 py-5 first:pt-1 last:pb-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-2">
+        <h4 className="text-lg font-semibold tracking-tight">{cadence === 'weekly' ? 'This week' : 'This month'}</h4>
+        <span className="text-sm text-text-secondary">{periodDates(period, timezone)}</span>
       </div>
       {period.goals.map((goal) => {
         const count = progressCount(goal)
         const label = goalLabel(goal)
+        const needsReview = goal.metric === 'reviewed' && !goal.earned
         return (
-          <div key={goal.metric} className="space-y-1">
+          <div key={goal.metric} className="relative">
             <div className="flex items-center justify-between gap-2">
-              <span className={cn('inline-flex items-center gap-1 text-sm font-semibold', goal.earned && 'text-accent-done')}>
-                {goal.earned ? <CircleCheck className="shrink-0" size={16} aria-hidden="true" /> : null}
-                {label}
-              </span>
+              {needsReview && onFindWorkout ? (
+                <button
+                  type="button"
+                  onClick={onFindWorkout}
+                  className="inline-flex items-center text-left text-[15px] font-medium text-accent-blue after:absolute after:inset-x-0 after:-inset-y-1"
+                >
+                  {label}<ChevronRight size={16} aria-hidden="true" />
+                </button>
+              ) : (
+                <span className={cn('inline-flex items-center gap-1.5 text-[15px]', goal.earned && 'text-accent-done')}>
+                  {goal.earned ? <CircleCheck className="shrink-0" size={17} aria-hidden="true" /> : null}
+                  {label}
+                </span>
+              )}
               <Points value={goal.points} reward />
             </div>
-            <div className="flex items-center gap-2">
+            <div className={goal.earned ? 'sr-only' : 'mt-0.5 flex items-center gap-3'}>
               <div
                 role="progressbar"
                 aria-label={label}
                 aria-valuenow={count}
                 aria-valuemax={goal.target}
                 aria-valuetext={goal.earned ? 'Complete, points earned' : `${count} of ${goal.target}`}
-                className="relative h-2.5 flex-1 overflow-hidden rounded-full bg-surface-pressed"
+                className="h-1.5 flex-1 overflow-hidden rounded-sm bg-surface-pressed"
               >
                 <div
                   style={{ width: `${100 * count / goal.target}%` }}
-                  className={cn(
-                    'h-full rounded-full shadow-[inset_0_2px_0_#ffffff40] motion-safe:transition-[width] motion-safe:duration-500',
-                    goal.earned ? 'bg-emerald-500' : weekly ? 'bg-accent-blue' : 'bg-violet-500',
-                  )}
+                  className="h-full bg-accent-blue motion-safe:transition-[width] motion-safe:duration-500"
                 />
-                {goal.target <= 8 && Array.from({ length: goal.target - 1 }, (_, i) => (
-                  <div key={i} className="absolute inset-y-0 w-0.5 bg-white/75" style={{ left: `${100 * (i + 1) / goal.target}%` }} />
-                ))}
               </div>
-              <span className="text-xs font-medium tabular-nums text-text-secondary" aria-hidden="true">{count}/{goal.target}</span>
+              <span className="text-xs tabular-nums text-text-secondary" aria-hidden="true">{count}/{goal.target}</span>
             </div>
+            {needsReview && !onFindWorkout ? (
+              <p className="mt-1 text-sm text-text-secondary">
+                {count ? 'Finish another workout to review it.' : 'Finish a workout to review it.'}
+              </p>
+            ) : null}
           </div>
         )
       })}

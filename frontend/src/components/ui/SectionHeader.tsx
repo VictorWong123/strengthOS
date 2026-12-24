@@ -12,7 +12,7 @@ export function SectionHeader({ title, count, subtitle, action }: SectionHeaderP
   return (
     <div className="flex items-center justify-between gap-3">
       <div>
-        <h2 className="text-2xl font-semibold tracking-tight">
+        <h2 className="text-xl font-semibold tracking-tight">
           {title}
           {typeof count === 'number' ? <span className="ml-2 text-base text-text-muted">{count}</span> : null}
         </h2>

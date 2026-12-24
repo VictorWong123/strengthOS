@@ -1,5 +1,10 @@
 const SET_META_PREFIX = '__strengthos_meta__:'
 
+export function summarizeExercises(names: string[]) {
+  const preview = names.slice(0, 3).join(', ')
+  return names.length > 3 ? `${preview} +${names.length - 3}\u00a0more` : preview
+}
+
 export type RoutineTarget = {
   minReps: string
   maxReps: string

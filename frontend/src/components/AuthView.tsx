@@ -3,7 +3,7 @@ import { clearLoginCallbackNotice, loginCallbackNotice, recoveryRedirectUrl } fr
 import { logAuthEvent } from '../lib/authRedirect'
 import { cancelAbandonedGoogleSignIn, cancelPendingGoogleSignIn, completeGoogleSignIn, signInWithGoogle } from '../lib/googleAuth'
 import { supabase } from '../lib/supabase'
-import { Button, Card, Input, SecondaryButton } from './ui'
+import { Button, Field, Input, SecondaryButton, Wordmark } from './ui'
 
 type AuthMode = 'sign-in' | 'sign-up' | 'forgot-password'
 
@@ -110,37 +110,39 @@ export function AuthView() {
 
   return (
     <main className="flex min-h-screen items-center justify-center px-4 py-8">
-      <form className="w-full max-w-md" onSubmit={submit}>
-        <Card className="space-y-5">
-          <div>
-            <h1 className="text-xl font-semibold">strengthOS</h1>
-            <p className="text-sm text-text-secondary">{mode === 'forgot-password' ? 'Reset your password.' : 'Track training without subscription bloat.'}</p>
-          </div>
-          <Input aria-label="Email" autoComplete="email" type="email" placeholder="Email" required value={email} onChange={(event) => setEmail(event.target.value)} />
-          {mode !== 'forgot-password' ? (
-            <Input aria-label="Password" autoComplete={mode === 'sign-up' ? 'new-password' : 'current-password'} type="password" placeholder="Password" required value={password} onChange={(event) => setPassword(event.target.value)} />
-          ) : null}
-          <Button className="w-full" disabled={isSubmitting} type="submit">
-            {mode === 'sign-in' ? 'Sign in' : mode === 'sign-up' ? 'Sign up' : 'Send reset link'}
-          </Button>
-          {mode !== 'forgot-password' ? (
+      <form className="w-full max-w-sm space-y-5" onSubmit={submit}>
+        <h1 className="mb-8"><Wordmark /></h1>
+        {mode !== 'sign-in' && (
+          <h2 className="text-xl font-semibold">{mode === 'forgot-password' ? 'Reset your password' : 'Create an account'}</h2>
+        )}
+        <Field label="Email">
+          <Input autoComplete="email" type="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
+        </Field>
+        {mode !== 'forgot-password' ? (
+          <Field label="Password">
+            <Input autoComplete={mode === 'sign-up' ? 'new-password' : 'current-password'} type="password" required value={password} onChange={(event) => setPassword(event.target.value)} />
+          </Field>
+        ) : null}
+        <Button className="w-full" disabled={isSubmitting} type="submit">
+          {mode === 'sign-in' ? 'Sign in' : mode === 'sign-up' ? 'Sign up' : 'Send reset link'}
+        </Button>
+        {mode !== 'forgot-password' ? (
+          <>
+            <div className="flex items-center gap-3 text-sm text-text-muted"><span className="h-px flex-1 bg-surface-elevated" />or<span className="h-px flex-1 bg-surface-elevated" /></div>
+            <SecondaryButton className="w-full" disabled={isSubmitting} onClick={() => void continueWithGoogle()}>Continue with Google</SecondaryButton>
+          </>
+        ) : null}
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm text-text-secondary">
+          {mode === 'sign-in' ? (
             <>
-              <div className="flex items-center gap-3 text-xs uppercase tracking-wide text-text-muted"><span className="h-px flex-1 bg-surface-elevated" />or<span className="h-px flex-1 bg-surface-elevated" /></div>
-              <SecondaryButton className="w-full" disabled={isSubmitting} onClick={() => void continueWithGoogle()}>Continue with Google</SecondaryButton>
+              <button className="touch-target font-medium text-accent-blue hover:underline" type="button" onClick={() => changeMode('forgot-password')}>Forgot password?</button>
+              <button className="touch-target font-medium text-accent-blue hover:underline" type="button" onClick={() => changeMode('sign-up')}>Sign up</button>
             </>
-          ) : null}
-          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm text-text-secondary">
-            {mode === 'sign-in' ? (
-              <>
-                <button className="font-medium text-accent-blue hover:underline" type="button" onClick={() => changeMode('forgot-password')}>Forgot password?</button>
-                <button className="font-medium text-accent-blue hover:underline" type="button" onClick={() => changeMode('sign-up')}>Sign up</button>
-              </>
-            ) : (
-              <button className="font-medium text-accent-blue hover:underline" type="button" onClick={() => changeMode('sign-in')}>Back to sign in</button>
-            )}
-          </div>
-          {message ? <p role="status" className="text-sm text-text-secondary">{message}</p> : null}
-        </Card>
+          ) : (
+            <button className="touch-target font-medium text-accent-blue hover:underline" type="button" onClick={() => changeMode('sign-in')}>Back to sign in</button>
+          )}
+        </div>
+        {message ? <p role="status" className="text-sm text-text-secondary">{message}</p> : null}
       </form>
     </main>
   )

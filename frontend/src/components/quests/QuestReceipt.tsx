@@ -18,7 +18,7 @@ export function QuestReceipt({ state, onView }: { state: QuestState; onView: () 
         <p className="font-semibold">{rewarded ? title : 'Workout saved'}</p>
         {rewarded ? (
           <span className="inline-flex items-center gap-1 text-sm font-medium text-accent-warning">
-            <Points value={state.newPoints} reward /> <span aria-hidden="true">pts earned</span>
+            <Points value={state.newPoints} reward /> earned
           </span>
         ) : (
           <p className="text-sm text-text-secondary">

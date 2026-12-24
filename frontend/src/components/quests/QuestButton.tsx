@@ -1,45 +1,46 @@
-// Offer a quick progress check on Home and the full list in one sheet.
-import { ChevronRight, Trophy } from 'lucide-react'
-import { questSummary, reviewQuest, type QuestState } from '../../lib/quests'
-import { BottomSheet, PrimaryButton } from '../ui'
+// Show the next goal and a single progress count on the home screen.
+import { ChevronRight } from 'lucide-react'
+import { questSummary, type QuestState } from '../../lib/quests'
+import { BottomSheet, SecondaryButton } from '../ui'
 import { GoalProgress } from './GoalProgress'
 
 type QuestButtonProps = {
   state: QuestState
   open: boolean
   setOpen: (open: boolean) => void
+  onFindWorkout?: () => void
 }
 
-export function QuestButton({ state, open, setOpen }: QuestButtonProps) {
-  const { completed, total, hint } = questSummary(state)
-  const review = reviewQuest(state)
+export function QuestButton({ state, open, setOpen, onFindWorkout }: QuestButtonProps) {
+  const { completed, total, hint } = questSummary(state, Boolean(onFindWorkout))
 
   return (
     <>
-      <PrimaryButton
+      <SecondaryButton
         aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-label={`Quests, ${completed} of ${total} complete. ${hint}`}
         onClick={() => setOpen(true)}
-        className="w-full justify-start gap-2 px-3 text-left shadow-card min-[375px]:gap-3 min-[375px]:px-4"
+        className="w-full justify-start gap-3 rounded-card bg-surface-blue px-4 py-3 text-left"
       >
-        <Trophy size={24} aria-hidden="true" />
-        <span className="min-w-0 flex-1">
-          <span className="block font-bold">Quests</span>
-          <span className="block text-[11px] font-medium min-[375px]:text-xs">{hint}</span>
-        </span>
-        <span className="rounded-full bg-white/20 px-2.5 py-1 text-sm font-semibold tabular-nums">
+        <span aria-hidden="true" className="relative grid size-12 shrink-0 place-items-center text-[13px] font-semibold tabular-nums">
+          <svg viewBox="0 0 48 48" className="absolute inset-0 -rotate-90 fill-none" strokeWidth="4">
+            <circle cx="24" cy="24" r="21" className="stroke-accent-blue/15" />
+            <circle cx="24" cy="24" r="21" pathLength="100" className="stroke-accent-blue" strokeLinecap="round"
+              strokeDasharray={`${100 * completed / total} 100`} visibility={completed ? 'visible' : 'hidden'} />
+          </svg>
           {completed}/{total}
         </span>
-        <ChevronRight className="hidden min-[360px]:block" size={18} aria-hidden="true" />
-      </PrimaryButton>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[17px] font-semibold">Quests</span>
+          <span className="block text-sm font-normal text-text-secondary">{hint}</span>
+        </span>
+        <ChevronRight className="shrink-0 text-accent-blue" size={20} aria-hidden="true" />
+      </SecondaryButton>
       <BottomSheet open={open} title="Quests" description={`${completed} of ${total} complete`} onClose={() => setOpen(false)}>
-        <div className="space-y-3">
-          <GoalProgress cadence="weekly" period={state.weekly} timezone={state.timezone} />
-          <GoalProgress cadence="monthly" period={state.monthly} timezone={state.timezone} />
-          <p className="text-center text-sm text-text-secondary">
-            {review && !review.goal.earned
-              ? 'Open a workout in Recent Workouts to review it.'
-              : 'Progress updates when you finish a workout.'}
-          </p>
+        <div className="divide-y divide-app-border">
+          <GoalProgress cadence="weekly" period={state.weekly} timezone={state.timezone} onFindWorkout={onFindWorkout} />
+          <GoalProgress cadence="monthly" period={state.monthly} timezone={state.timezone} onFindWorkout={onFindWorkout} />
         </div>
       </BottomSheet>
     </>

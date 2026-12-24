@@ -42,12 +42,11 @@ export function FinishWorkoutSheet({
     <BottomSheet
       open={open}
       onClose={onClose}
-      title="Finish Workout"
-      description="Review the session before saving."
+      title="Finish workout"
       footer={
         <div className="flex items-center gap-4">
           <DeleteTextButton label="Discard" aria-label="Discard workout" onClick={onDiscard} />
-          <PrimaryButton className="flex-1" onClick={onSave}>Save Workout</PrimaryButton>
+          <PrimaryButton className="flex-1" onClick={onSave}>Save workout</PrimaryButton>
         </div>
       }
     >
@@ -63,7 +62,7 @@ export function FinishWorkoutSheet({
           {summary.prs.length ? (
             <div className="mt-3 space-y-2">
               {summary.prs.map((pr) => (
-                <div key={`${pr.exerciseName}-${pr.kind}`} className="rounded-2xl border border-accent-done/20 bg-surface-success px-3 py-3">
+                <div key={`${pr.exerciseName}-${pr.kind}`} className="rounded-button border border-accent-done/20 bg-surface-success px-3 py-3">
                   <div className="text-sm font-semibold text-accent-done">{pr.kind} PR</div>
                   <div className="mt-1 text-sm">{pr.exerciseName}</div>
                   <div className="mt-1 text-xs text-text-secondary">
@@ -74,7 +73,7 @@ export function FinishWorkoutSheet({
               ))}
             </div>
           ) : (
-            <p className="mt-2 rounded-2xl bg-surface-input px-3 py-3 text-sm text-text-secondary">No new PRs this session.</p>
+            <p className="mt-2 rounded-button bg-surface-input px-3 py-3 text-sm text-text-secondary">No new PRs this session.</p>
           )}
         </div>
       </div>

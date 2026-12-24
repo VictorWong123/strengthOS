@@ -75,12 +75,13 @@ export function nextReset(state: QuestState) {
   return Math.min(Date.parse(state.weekly.end), Date.parse(state.monthly.end))
 }
 
-export function questSummary({ weekly, monthly }: QuestState) {
+export function questSummary({ weekly, monthly }: QuestState, canReview = true) {
   const goals = [...weekly.goals, ...monthly.goals]
-  const next = goals.find((goal) => !goal.earned)
+  const remaining = goals.filter((goal) => !goal.earned)
+  const next = remaining.find((goal) => canReview || goal.metric !== 'reviewed')
   return {
-    completed: goals.filter((goal) => goal.earned).length,
+    completed: goals.length - remaining.length,
     total: goals.length,
-    hint: next ? goalLabel(next) : 'All quests complete!',
+    hint: next ? goalLabel(next) : remaining.length ? 'Finish a workout to review it' : 'All quests complete!',
   }
 }

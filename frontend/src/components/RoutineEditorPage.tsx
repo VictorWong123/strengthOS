@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Exercise, RoutineExercise } from '../lib/types'
 import { RoutineEditor } from './RoutineUI'
-import { EmptyState, MobileHeader } from './ui'
+import { EmptyState, BackButton, MobileHeader } from './ui'
 
 type RoutineEditorExercise = RoutineExercise & {
   exercise: Exercise | null
@@ -11,7 +11,6 @@ type RoutineEditorExercise = RoutineExercise & {
 }
 
 type RoutineEditorDraft = {
-  title: string
   name: string
   notes: string
   exercises: RoutineEditorExercise[]
@@ -21,7 +20,6 @@ type RoutineEditorPageProps = {
   mode: 'new' | 'edit'
   banners: ReactNode
   draft: RoutineEditorDraft | null
-  validationError: string
   isSaving: boolean
   onBack: () => void
   onNameChange: (value: string) => void
@@ -38,7 +36,6 @@ export function RoutineEditorPage({
   mode,
   banners,
   draft,
-  validationError,
   isSaving,
   onBack,
   onNameChange,
@@ -52,22 +49,13 @@ export function RoutineEditorPage({
 }: RoutineEditorPageProps) {
   return (
     <div className="space-y-4">
-      <MobileHeader
-        title={<h1 className="text-3xl font-bold tracking-tight">{mode === 'new' ? 'New Routine' : 'Edit Routine'}</h1>}
-        leftAction={
-          <button type="button" onClick={onBack} className="touch-target rounded-full bg-surface-card px-3 text-sm font-medium text-accent-blue shadow-card">
-            Back
-          </button>
-        }
-      />
+      <MobileHeader title={mode === 'new' ? 'New routine' : 'Edit routine'} leftAction={<BackButton onClick={onBack} />} />
       {banners}
       {draft ? (
         <RoutineEditor
-          title={draft.title}
           name={draft.name}
           notes={draft.notes}
           exercises={draft.exercises}
-          validationError={validationError}
           isSaving={isSaving}
           onNameChange={onNameChange}
           onNotesChange={onNotesChange}
@@ -80,8 +68,8 @@ export function RoutineEditorPage({
         />
       ) : (
         <EmptyState
-          title="Preparing routine editor"
-          description="Routine data will appear once loading finishes."
+          title="Opening routine"
+          description="Loading exercises…"
         />
       )}
     </div>

@@ -1,14 +1,16 @@
-// The same gold star coin marks balances and rewards.
+// Use a star for the balance and compact right-aligned numbers for rewards.
 import { Star } from 'lucide-react'
 import { cn } from '../ui'
 
 export function Points({ value, reward = false, className }: { value: number; reward?: boolean; className?: string }) {
   return (
-    <span className={cn('inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-sm font-bold tabular-nums text-accent-warning', className)}>
-      <span aria-hidden="true" className="grid h-[1.1rem] w-[1.1rem] place-items-center rounded-full border border-amber-500 bg-gradient-to-b from-yellow-200 to-amber-400 shadow-[0_1px_0_#c47b08]">
-        <Star size={11} strokeWidth={2.5} fill="currentColor" className="text-amber-700" />
-      </span>
-      {reward ? '+' : ''}{value.toLocaleString()}<span className={reward ? 'sr-only' : undefined}> pts</span>
+    <span className={cn(
+      'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap font-semibold tabular-nums',
+      reward ? 'text-[13px] text-accent-warning' : 'text-base text-text-primary',
+      className,
+    )}>
+      {!reward && <Star aria-hidden="true" size={19} className="fill-amber-400 text-amber-500" strokeWidth={1.75} />}
+      {reward ? '+' : ''}{value.toLocaleString()} pts
     </span>
   )
 }

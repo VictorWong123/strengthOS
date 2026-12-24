@@ -1,8 +1,9 @@
+import { Plus, Search } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { MouseEvent, PointerEvent, ReactNode } from 'react'
 import type { Routine } from '../lib/types'
 import { RoutineCard, RoutineCardSkeleton, RoutineEmptyState, RoutineGroup } from './RoutineUI'
-import { DismissibleBanner, ErrorState, MobileHeader, RoutineQuickAction, SecondaryButton, SectionHeader, TextButton, cn } from './ui'
+import { ErrorState, MobileHeader, PrimaryButton, RoutineQuickAction, SecondaryButton, TextButton, cn } from './ui'
 
 const ROUTINE_REORDER_HOLD_MS = 350
 const ROUTINE_REORDER_MOVE_TOLERANCE_PX = 8
@@ -160,40 +161,27 @@ export function WorkoutPage({
 
   return (
     <div className="space-y-4">
-      <MobileHeader
-        title={<h1 className="text-4xl font-bold tracking-tight">Workout</h1>}
-        rightAction={
-          <TextButton className="bg-surface-card shadow-card" aria-label="Workout settings" onClick={() => onNavigate('/profile')}>
-            Settings
-          </TextButton>
-        }
-      />
+      <MobileHeader title="Workout" />
       {banners}
-      <button
-        type="button"
-        onClick={onStartEmptyWorkout}
-        className="min-h-[64px] w-full rounded-card bg-surface-card px-4 py-4 text-lg font-semibold text-accent-blue shadow-card transition active:bg-surface-elevated"
-      >
-        Start Empty Workout
-      </button>
-
-      <div className="space-y-4">
-        <SectionHeader title="Routines" />
-        <div className="grid grid-cols-2 gap-3">
-          <RoutineQuickAction title="New Routine" description="Build a saved template" onClick={() => onNavigate('/routines/new')} />
-          <RoutineQuickAction title="Explore" description="Browse exercise library" onClick={() => onNavigate('/exercises')} />
+      <div className="space-y-1">
+        <PrimaryButton className="w-full" onClick={onStartEmptyWorkout}>
+          Start empty workout
+        </PrimaryButton>
+        <div className="flex flex-wrap justify-between gap-x-2">
+          <RoutineQuickAction title="New routine" icon={Plus} onClick={() => onNavigate('/routines/new')} />
+          <RoutineQuickAction title="Exercises" icon={Search} onClick={() => onNavigate('/exercises')} />
         </div>
       </div>
 
-      {showReorderHint ? (
-        <DismissibleBanner tone="warning" onDismiss={onDismissReorderHint}>
-          Press and hold a routine to reorder
-        </DismissibleBanner>
-      ) : null}
-
-      <RoutineGroup title="My Routines" count={routines.length} expanded={routineGroupExpanded} onToggle={onToggleRoutineGroup}>
+      <RoutineGroup title="Routines" count={routines.length} expanded={routineGroupExpanded} onToggle={onToggleRoutineGroup}>
+        {showReorderHint && routines.length > 1 ? (
+          <div className="flex items-center justify-between gap-2 text-sm text-text-secondary">
+            Hold a routine to reorder it.
+            <TextButton onClick={onDismissReorderHint}>Dismiss</TextButton>
+          </div>
+        ) : null}
         {isLoading ? (
-          <div className="space-y-3">
+          <div className="divide-y divide-app-border border-t border-app-border">
             <RoutineCardSkeleton />
             <RoutineCardSkeleton />
           </div>
@@ -206,7 +194,7 @@ export function WorkoutPage({
             }
           />
         ) : routines.length ? (
-          <div className="space-y-3">
+          <div className="divide-y divide-app-border border-t border-app-border">
             {routines.map((routine) => (
               <div
                 key={routine.id}
@@ -238,7 +226,7 @@ export function WorkoutPage({
             ))}
           </div>
         ) : (
-          <RoutineEmptyState onCreate={() => onNavigate('/routines/new')} />
+          <RoutineEmptyState />
         )}
       </RoutineGroup>
     </div>

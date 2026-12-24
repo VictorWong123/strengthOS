@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from '
 import type { Session } from '@supabase/supabase-js'
 import type { Gender } from '../lib/quests'
 import { supabase } from '../lib/supabase'
-import { Field, Input, MobileHeader, Pill, PrimaryButton, SecondaryButton, Select, SurfaceCard, Textarea, TextButton, type StatusMessage } from './ui'
+import { Field, Input, MobileHeader, PrimaryButton, SecondaryButton, Select, SurfaceCard, Textarea, type StatusMessage } from './ui'
 import { ConnectedAppsCard } from './ConnectedAppsCard'
 
 const PROFILE_COLUMNS = 'id, display_name, first_name, last_name, gender, age, body_weight_lbs, height_inches, training_goal, training_experience, limitations'
@@ -11,7 +11,6 @@ const apiUrl = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/
 type ProfilePageProps = {
   session: Session | null
   banners: ReactNode
-  onNavigate: (pathname: string) => void
   onStatus: (status: StatusMessage | null) => void
 }
 
@@ -57,7 +56,7 @@ const EMPTY_PROFILE_DRAFT: ProfileDraft = {
   limitations: '',
 }
 
-export function ProfilePage({ session, banners, onNavigate, onStatus }: ProfilePageProps) {
+export function ProfilePage({ session, banners, onStatus }: ProfilePageProps) {
   const [draft, setDraft] = useState<ProfileDraft>(EMPTY_PROFILE_DRAFT)
   const [isLoading, setIsLoading] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
@@ -126,24 +125,16 @@ export function ProfilePage({ session, banners, onNavigate, onStatus }: ProfileP
 
   return (
     <div className="space-y-4">
-      <MobileHeader
-        title={<h1 className="text-3xl font-bold tracking-tight">Profile</h1>}
-        rightAction={
-          <TextButton className="bg-surface-card px-3 shadow-card" aria-label="Go home" onClick={() => onNavigate('/')}>
-            Home
-          </TextButton>
-        }
-      />
+      <MobileHeader title="Profile" />
       {banners}
-      <SurfaceCard className="space-y-4">
+      <section className="space-y-4 pb-2">
         <div>
-          <h2 className="text-xl font-semibold">Account</h2>
-          <p className="mt-2 text-sm text-text-secondary">{session?.user.email ?? ''}</p>
+          <h2 className="text-xl font-semibold tracking-tight">Account</h2>
+          <p className="mt-2 break-words text-sm text-text-secondary">{session?.user.email ?? ''}</p>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <Field label="First name">
             <Input
-              placeholder="Optional"
               value={draft.firstName}
               disabled={isLoading}
               onChange={(event) => setDraft((current) => ({ ...current, firstName: event.target.value }))}
@@ -151,42 +142,41 @@ export function ProfilePage({ session, banners, onNavigate, onStatus }: ProfileP
           </Field>
           <Field label="Last name">
             <Input
-              placeholder="Optional"
               value={draft.lastName}
               disabled={isLoading}
               onChange={(event) => setDraft((current) => ({ ...current, lastName: event.target.value }))}
             />
           </Field>
         </div>
-      </SurfaceCard>
-      <SurfaceCard className="space-y-4">
-        <div>
-          <h2 className="text-xl font-semibold">Body profile</h2>
-          <p className="mt-1 text-sm text-text-secondary">Optional details for better workout context later.</p>
+      </section>
+      <section className="space-y-4 border-t border-app-border pt-5">
+        <div className="flex items-baseline justify-between">
+          <h2 className="text-xl font-semibold tracking-tight">Training details</h2>
+          <span className="text-sm text-text-secondary">Optional</span>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Age">
             <Input
               inputMode="numeric"
-              placeholder="Optional"
               value={draft.age}
               disabled={isLoading}
               onChange={(event) => setDraft((current) => ({ ...current, age: event.target.value }))}
             />
           </Field>
-          <Field label="Weight">
+          <Field label="Weight (lb)">
             <Input
               inputMode="decimal"
-              placeholder="lb"
               value={draft.bodyWeight}
               disabled={isLoading}
               onChange={(event) => setDraft((current) => ({ ...current, bodyWeight: event.target.value }))}
             />
           </Field>
-          <Field label="Height">
-            <div className="grid grid-cols-2 gap-2">
+          <fieldset className="col-span-2 min-w-0">
+            <legend className="mb-2 text-sm font-medium text-text-secondary">Height (ft / in)</legend>
+            <div className="grid grid-cols-2 gap-3">
               <Input
                 inputMode="numeric"
+                aria-label="Height in feet"
                 placeholder="ft"
                 value={draft.heightFeet}
                 disabled={isLoading}
@@ -194,20 +184,23 @@ export function ProfilePage({ session, banners, onNavigate, onStatus }: ProfileP
               />
               <Input
                 inputMode="decimal"
+                aria-label="Additional inches"
                 placeholder="in"
                 value={draft.heightInches}
                 disabled={isLoading}
                 onChange={(event) => setDraft((current) => ({ ...current, heightInches: event.target.value }))}
               />
             </div>
-          </Field>
+          </fieldset>
+        </div>
+        <div className="grid gap-3">
           <Field label="Goal">
             <Select
               value={draft.trainingGoal}
               disabled={isLoading}
               onChange={(event) => setDraft((current) => ({ ...current, trainingGoal: event.target.value }))}
             >
-              <option value="">Optional</option>
+              <option value="">Select</option>
               <option value="strength">Strength</option>
               <option value="muscle">Muscle gain</option>
               <option value="fat_loss">Fat loss</option>
@@ -215,9 +208,7 @@ export function ProfilePage({ session, banners, onNavigate, onStatus }: ProfileP
               <option value="performance">Performance</option>
             </Select>
           </Field>
-        </div>
-        <div className="grid gap-3">
-          <Field label="Gender for avatar">
+          <Field label="Avatar gender">
             <Select
               value={draft.gender ?? ''}
               disabled={isLoading}
@@ -237,7 +228,7 @@ export function ProfilePage({ session, banners, onNavigate, onStatus }: ProfileP
               disabled={isLoading}
               onChange={(event) => setDraft((current) => ({ ...current, trainingExperience: event.target.value }))}
             >
-              <option value="">Optional</option>
+              <option value="">Select</option>
               <option value="beginner">Beginner</option>
               <option value="intermediate">Intermediate</option>
               <option value="advanced">Advanced</option>
@@ -253,21 +244,13 @@ export function ProfilePage({ session, banners, onNavigate, onStatus }: ProfileP
             />
           </Field>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-2">
-            <Pill>All optional</Pill>
-            <Pill>Units: lb, ft/in</Pill>
-          </div>
-          <PrimaryButton className="min-w-32" disabled={isLoading || isSaving} onClick={() => void saveProfile()}>
-            {isSaving ? 'Saving' : 'Save'}
-          </PrimaryButton>
-        </div>
-      </SurfaceCard>
-      <SurfaceCard>
-        <SecondaryButton className="w-full" onClick={() => supabase.auth.signOut()}>
-          Logout
-        </SecondaryButton>
-      </SurfaceCard>
+        <PrimaryButton className="w-full" disabled={isLoading || isSaving} onClick={() => void saveProfile()}>
+          {isSaving ? 'Saving…' : 'Save profile'}
+        </PrimaryButton>
+      </section>
+      <SecondaryButton className="w-full" onClick={() => supabase.auth.signOut()}>
+        Log out
+      </SecondaryButton>
       {session ? <ConnectedAppsCard key={session.user.id} session={session} onStatus={onStatus} /> : null}
       <SurfaceCard className="space-y-4 border border-accent-danger/20">
         <div>
@@ -298,7 +281,7 @@ export function ProfilePage({ session, banners, onNavigate, onStatus }: ProfileP
             {isDeleteConfirmed ? 'Release to confirm' : 'Drag to confirm'}
           </div>
           <div
-            className="absolute left-1 top-1 h-12 w-12 cursor-grab rounded-[10px] bg-accent-danger shadow-card transition-transform"
+            className="absolute left-1 top-1 h-12 w-12 cursor-grab rounded-button bg-accent-danger transition-transform"
             style={{ left: `calc(4px + ${deleteProgress * 100}% - ${deleteProgress * 56}px)` }}
             onPointerDown={startDeleteSliderDrag}
           />

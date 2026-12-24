@@ -1,6 +1,6 @@
 import { useState, type ChangeEvent } from 'react'
 import type { MuscleGroupVolume, PersonalRecord } from '../lib/analyticsSummary'
-import { Select, SurfaceCard } from './ui'
+import { Select } from './ui'
 
 type AnalyticsOverviewProps = {
   periodDays: number | null
@@ -15,10 +15,10 @@ export function AnalyticsOverview({ periodDays, personalRecords, muscleGroups, o
   }
 
   return (
-    <section className="space-y-4" aria-labelledby="training-insights-heading">
+    <section className="space-y-5 border-y border-app-border py-5" aria-labelledby="training-insights-heading">
       <div className="flex items-center justify-between gap-4">
-        <h2 id="training-insights-heading" className="text-xl font-semibold">Training Insights</h2>
-        <Select value={periodDays ?? 'all'} onChange={handlePeriodChange} aria-label="Training insights period" className="min-h-11 w-auto rounded-full bg-surface-card py-2 shadow-card">
+        <h2 id="training-insights-heading" className="text-xl font-semibold tracking-tight">Training insights</h2>
+        <Select value={periodDays ?? 'all'} onChange={handlePeriodChange} aria-label="Training insights period" className="min-h-11 w-auto py-2 text-sm">
           <option value={7}>1 week</option>
           <option value={30}>1 month</option>
           <option value={90}>3 months</option>
@@ -27,7 +27,7 @@ export function AnalyticsOverview({ periodDays, personalRecords, muscleGroups, o
           <option value="all">All time</option>
         </Select>
       </div>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-7 md:grid-cols-2">
         <PersonalRecords records={personalRecords} />
         <MuscleGroupBreakdown groups={muscleGroups} />
       </div>
@@ -39,23 +39,23 @@ function PersonalRecords({ records }: { records: PersonalRecord[] }) {
   const [showAll, setShowAll] = useState(false)
   const visibleRecords = showAll ? records : records.slice(0, 4)
   return (
-    <SurfaceCard className="space-y-4">
-      <h3 className="text-lg font-semibold">Personal Records</h3>
+    <section className="space-y-3">
+      <h3 className="text-[17px] font-semibold">Personal records</h3>
       {records.length ? (
-        <ul className="space-y-3">
+        <ul className="divide-y divide-app-border">
           {visibleRecords.map((record) => (
-            <li key={record.exerciseId} className="flex items-start justify-between gap-3">
+            <li key={record.exerciseId} className="flex items-start justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
               <div>
                 <p className="font-medium">{record.exerciseName}</p>
                 <p className="text-sm text-text-secondary">{formatDate(record.date)}</p>
               </div>
-              <p className="whitespace-nowrap font-semibold">{formatWeight(record.weight)}</p>
+              <p className="whitespace-nowrap font-semibold tabular-nums">{formatWeight(record.weight)}</p>
             </li>
           ))}
         </ul>
       ) : <EmptyCardText>No weighted sets in this period.</EmptyCardText>}
       {records.length > 4 ? <ShowAllButton expanded={showAll} onClick={() => setShowAll((value) => !value)} /> : null}
-    </SurfaceCard>
+    </section>
   )
 }
 
@@ -63,29 +63,29 @@ function MuscleGroupBreakdown({ groups }: { groups: MuscleGroupVolume[] }) {
   const [showAll, setShowAll] = useState(false)
   const visibleGroups = showAll ? groups : groups.slice(0, 6)
   return (
-    <SurfaceCard className="space-y-4">
-      <h3 className="text-lg font-semibold">Muscle Group Breakdown</h3>
+    <section className="space-y-3">
+      <h3 className="text-[17px] font-semibold">Volume by muscle group</h3>
       {groups.length ? (
         <ul className="space-y-3">
           {visibleGroups.map((group) => (
             <li key={group.muscle}>
               <div className="mb-1 flex justify-between gap-3 text-sm"><span>{group.muscle}</span><span className="text-text-secondary">{group.percentage}% of volume</span></div>
-              <div className="h-2 overflow-hidden rounded-full bg-surface-elevated"><div className="h-full rounded-full bg-accent-blue" style={{ width: `${group.percentage}%` }} /></div>
+              <div className="h-2 overflow-hidden rounded-sm bg-surface-elevated"><div className="h-full rounded-sm bg-accent-blue" style={{ width: `${group.percentage}%` }} /></div>
             </li>
           ))}
         </ul>
       ) : <EmptyCardText>Complete weighted sets to see your training balance.</EmptyCardText>}
       {groups.length > 6 ? <ShowAllButton expanded={showAll} onClick={() => setShowAll((value) => !value)} /> : null}
-    </SurfaceCard>
+    </section>
   )
 }
 
 function EmptyCardText({ children }: { children: string }) {
-  return <p className="py-4 text-sm text-text-secondary">{children}</p>
+  return <p className="text-sm text-text-secondary">{children}</p>
 }
 
 function ShowAllButton({ expanded, onClick }: { expanded: boolean; onClick: () => void }) {
-  return <button type="button" onClick={onClick} className="text-sm font-semibold text-accent-blue">{expanded ? 'Show less' : 'Show all'}</button>
+  return <button type="button" onClick={onClick} className="touch-target text-sm font-semibold text-accent-blue">{expanded ? 'Show less' : 'Show all'}</button>
 }
 
 function formatDate(date: Date) {

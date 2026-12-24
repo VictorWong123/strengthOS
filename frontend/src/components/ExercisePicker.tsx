@@ -78,15 +78,14 @@ export function ExercisePicker({
 
   return (
     <section className="space-y-4">
-      <div className={cn('sticky z-20 -mx-4 bg-surface-page/95 px-4 py-3 backdrop-blur md:-mx-6 md:px-6', stickyTopClassName)}>
+      <div className={cn('sticky z-20 -mx-4 bg-surface-page px-4 pb-3 md:-mx-6 md:px-6', stickyTopClassName)}>
         <Input
           aria-label="Search exercises"
-          className="rounded-full bg-surface-card px-4 shadow-card"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Search exercises"
         />
-        <div className="scrollbar-hidden mt-3 flex gap-2 overflow-x-auto">
+        <div className="mt-2 grid grid-cols-2 gap-2">
           <FilterSelect label="Muscle" value={filters.primary_muscle} options={options.primary_muscle} onChange={(value) => setFilters((current) => ({ ...current, primary_muscle: value }))} />
           <FilterSelect label="Equipment" value={filters.equipment} options={options.equipment} onChange={(value) => setFilters((current) => ({ ...current, equipment: value }))} />
         </div>
@@ -100,10 +99,10 @@ export function ExercisePicker({
       ) : !exercises.length ? (
         <EmptyState
           title="Exercise catalog is empty"
-          description="Sync ExerciseDB before searching or adding exercises."
+          description="No exercises are available right now."
         />
       ) : filtered.length ? (
-        <div className="grid gap-3">
+        <div className="divide-y divide-app-border border-t border-app-border">
           {filtered.map((exercise) => (
             <ExerciseListItem key={exercise.id} exercise={exercise} actionLabel={actionLabel} onSelect={onSelect} onOpenDetails={onOpenDetails} />
           ))}
@@ -131,7 +130,7 @@ function FilterSelect({
 }) {
   return (
     <Select
-      className="min-h-11 w-auto shrink-0 rounded-full border-app-border bg-surface-card px-3 py-2 text-sm"
+      className="min-h-11 min-w-0 border-app-border bg-surface-card px-3 py-2 text-sm"
       aria-label={label}
       value={value}
       onChange={(event) => onChange(event.target.value)}
@@ -158,18 +157,18 @@ function ExerciseListItem({
   onOpenDetails: (exercise: Exercise) => void
 }) {
   return (
-    <SurfaceCard className="p-3">
+    <div>
       <ExerciseSummary
         exercise={exercise}
         showThumbnail={false}
         onOpenDetails={onOpenDetails}
         action={
-          <TextButton className="bg-surface-blue px-3" aria-label={`${actionLabel} ${exercise.name}`} onClick={() => onSelect(exercise)}>
+          <TextButton className="px-3" aria-label={`${actionLabel} ${exercise.name}`} onClick={() => onSelect(exercise)}>
             {actionLabel}
           </TextButton>
         }
       />
-    </SurfaceCard>
+    </div>
   )
 }
 

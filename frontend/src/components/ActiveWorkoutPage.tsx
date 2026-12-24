@@ -47,10 +47,7 @@ export function ActiveWorkoutPage({
 }: ActiveWorkoutPageProps) {
   return (
     <div className="space-y-2">
-      <MobileHeader
-        title={<h1 className="text-3xl font-bold tracking-tight">Active Workout</h1>}
-        subtitle="Keep logging. Progress saves to the existing workout tables."
-      />
+      <MobileHeader title="Active workout" />
       {banners}
       <WorkoutLogger
         isLoading={isLoading}

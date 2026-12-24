@@ -1,19 +1,17 @@
-// Text tile for routine and exercise shortcuts.
+// Secondary actions for building or browsing a routine.
+import type { LucideIcon } from 'lucide-react'
+import { TextButton } from './TextButton'
+
 type QuickActionProps = {
   title: string
-  description: string
+  icon: LucideIcon
   onClick: () => void
 }
 
-export function RoutineQuickAction({ title, description, onClick }: QuickActionProps) {
+export function RoutineQuickAction({ title, icon: Icon, onClick }: QuickActionProps) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex min-h-[76px] w-full flex-col items-start rounded-card bg-surface-card p-4 text-left shadow-card transition active:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card"
-    >
-      <span className="text-base font-semibold">{title}</span>
-      <span className="mt-1 text-sm text-text-secondary">{description}</span>
-    </button>
+    <TextButton className="gap-1.5 px-1" onClick={onClick}>
+      <Icon size={18} aria-hidden="true" />{title}
+    </TextButton>
   )
 }

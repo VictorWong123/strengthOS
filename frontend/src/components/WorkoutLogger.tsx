@@ -116,7 +116,7 @@ export function WorkoutLogger({
   if (!workout && isLoading) {
     return (
       <SurfaceCard className="space-y-4">
-        <LoadingSkeleton className="h-5 w-40 rounded-full" />
+        <LoadingSkeleton className="h-5 w-40" />
         <LoadingSkeleton className="h-24" />
         <LoadingSkeleton className="h-24" />
       </SurfaceCard>
@@ -134,7 +134,7 @@ export function WorkoutLogger({
   }
 
   return (
-    <div className="flex flex-col gap-3 pb-28">
+    <div className="flex flex-col gap-4 pb-20">
       <header className="grid gap-3">
         <div className="flex items-center justify-between gap-1">
           <WorkoutTimer startedAt={workout.started_at} />
@@ -143,12 +143,9 @@ export function WorkoutLogger({
             value={formatRestDuration(workoutRestSeconds)}
             onClick={() => setRestTimerTarget({ kind: 'workout' })}
           />
-          <button type="button" onClick={() => setIsFinishSheetOpen(true)} className="touch-target rounded-full bg-surface-card px-2 text-sm font-medium text-accent-blue shadow-card min-[360px]:px-4">
-            Finish
-          </button>
         </div>
         {rest.endAt ? <RestTimer key={rest.endAt} endAt={rest.endAt} onClear={rest.clear} /> : null}
-        <SurfaceCard className="divide-y divide-app-border px-4 py-0">
+        <section className="divide-y divide-app-border border-y border-app-border">
           <Field label="Workout name" inline>
             <Input
               className="min-h-11 min-w-0 bg-transparent px-1 py-2 text-right"
@@ -171,7 +168,7 @@ export function WorkoutLogger({
               }}
             />
           </Field>
-        </SurfaceCard>
+        </section>
       </header>
 
       <div className="space-y-4">
@@ -207,12 +204,12 @@ export function WorkoutLogger({
         )}
       </div>
 
-      <FixedBottomActions className="flex-col gap-2 [@media(max-height:680px)]:flex-row">
-        <SecondaryButton className="min-h-11 flex-1 bg-surface-card px-2 py-2 shadow-card" onClick={onOpenExercisePicker}>
-          Add Exercise
+      <FixedBottomActions className="gap-2">
+        <SecondaryButton className="flex-1 px-1 text-sm min-[375px]:text-base" onClick={onOpenExercisePicker}>
+          Add exercise
         </SecondaryButton>
-        <PrimaryButton className="min-h-12 flex-1 px-2" onClick={() => setIsFinishSheetOpen(true)}>
-          Finish Workout
+        <PrimaryButton className="flex-1 px-1 text-sm min-[375px]:text-base" onClick={() => setIsFinishSheetOpen(true)}>
+          Finish workout
         </PrimaryButton>
       </FixedBottomActions>
 

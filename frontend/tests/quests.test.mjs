@@ -48,6 +48,13 @@ assert.equal(reviewQuest({ weekly, monthly: weekly }), undefined)
 assert.deepEqual(reviewQuest({ weekly, monthly }), { goal: monthly.goals[4], workouts: ['a'] })
 assert.equal(goalLabel({ metric: 'reviewed', target: 1 }), 'Review a recent workout')
 assert.equal(goalLabel(monthly.goals[4]), 'Review 2 recent workouts')
+const reviewOnly = {
+  weekly: finish(weekly),
+  monthly: { ...monthly, goals: monthly.goals.map((goal) => goal.metric === 'reviewed' ? goal : { ...goal, earned: true }) },
+}
+assert.equal(questSummary(reviewOnly, true).hint, 'Review 2 recent workouts')
+assert.equal(questSummary(reviewOnly, false).hint, 'Finish a workout to review it')
+assert.equal(questSummary({ weekly, monthly: reviewOnly.monthly }, false).hint, 'Check off 2 sets')
 assert.equal(goalLabel({ metric: 'notes', target: 1 }), 'Add a workout note')
 assert.equal(goalLabel({ metric: 'named', target: 2 }), 'Name 2 workouts')
 

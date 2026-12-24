@@ -1,28 +1,22 @@
-// Mirror the two garments on the model, including previously saved outfits.
-import { UserRoundPen } from 'lucide-react'
+// Worn items are a caption for the model. Only the profile link is interactive.
 import { wornItems, type Outfit } from '../../lib/quests'
 import { TextButton } from '../ui'
 import { Garment } from './Garment'
 
 export function CurrentOutfit({ outfit, onSetAvatar }: { outfit: Outfit; onSetAvatar?: () => void }) {
   return (
-    <section className="mt-1" aria-label="Current outfit">
-      <div className="flex min-h-11 items-center justify-between gap-1">
-        <h2 className="text-lg font-semibold">Outfit</h2>
-        {onSetAvatar ? (
-          <TextButton className="gap-1 px-1 text-xs" aria-label="Set avatar gender in Profile" onClick={onSetAvatar}>
-            <UserRoundPen size={15} /> Set avatar
-          </TextButton>
-        ) : null}
-      </div>
-      <ul className="grid grid-cols-2 gap-2">
+    <section className="mt-3 text-center" aria-label="Current outfit">
+      <ul className="flex items-center justify-center gap-5 min-[375px]:gap-7">
         {wornItems(outfit).map(({ id, name }) => (
-          <li key={id} className="flex items-center gap-2 rounded-button bg-surface-card p-3 text-sm font-semibold shadow-card">
+          <li key={id} className="flex items-center gap-1.5 text-sm font-medium text-text-secondary">
             <Garment item={id} />
             {name}
           </li>
         ))}
       </ul>
+      {onSetAvatar ? (
+        <TextButton aria-label="Set avatar gender in Profile" onClick={onSetAvatar}>Set avatar</TextButton>
+      ) : null}
     </section>
   )
 }

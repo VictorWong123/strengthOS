@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
-import { SecondaryButton, SurfaceCard, type StatusMessage } from './ui'
+import { SecondaryButton, type StatusMessage } from './ui'
 
 type OAuthGrant = {
   client: { id: string; name: string }
@@ -66,9 +66,9 @@ export function ConnectedAppsCard({ session, onStatus }: ConnectedAppsCardProps)
   }
 
   return (
-    <SurfaceCard className="space-y-4">
+    <section className="space-y-4 border-t border-app-border py-5">
       <div>
-        <h2 className="text-xl font-semibold">Connected AI apps</h2>
+        <h2 className="text-xl font-semibold tracking-tight">Connected AI apps</h2>
         <p className="mt-1 text-sm text-text-secondary">Choose which connected apps can add completed workouts.</p>
       </div>
       {loadState === 'loading' ? <p className="text-sm text-text-secondary">Loading connected apps…</p> : null}
@@ -98,6 +98,6 @@ export function ConnectedAppsCard({ session, onStatus }: ConnectedAppsCardProps)
         )
       }) : null}
       {loadState === 'ready' && !grants.length ? <p className="text-sm text-text-secondary">No AI apps are connected yet.</p> : null}
-    </SurfaceCard>
+    </section>
   )
 }

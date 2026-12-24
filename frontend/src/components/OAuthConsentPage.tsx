@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { currentInternalPath } from '../lib/returnTo'
 import { supabase } from '../lib/supabase'
-import { Card, PrimaryButton, SecondaryButton } from './ui'
+import { PrimaryButton, SecondaryButton, Wordmark } from './ui'
 
 type OAuthClient = {
   name?: string
@@ -116,7 +116,8 @@ export function OAuthConsentPage({ session, isAuthLoading, onNavigate }: OAuthCo
   return (
     <main className="min-h-screen bg-surface-page px-4 py-8 text-text-primary">
       <div className="mx-auto flex min-h-[calc(100vh-64px)] max-w-lg items-center">
-        <Card className="w-full space-y-5">
+        <div className="w-full space-y-5">
+          <Wordmark />
           {state.name === 'loading' ? (
             <ConsentShell title="Loading authorization request">
               <p className="text-sm text-text-secondary">Checking your strengthOS session and the ChatGPT access request.</p>
@@ -142,7 +143,7 @@ export function OAuthConsentPage({ session, isAuthLoading, onNavigate }: OAuthCo
                   <p>
                     An external AI client is requesting access to your strengthOS workout data. Workout imports stay disabled until you enable them in Profile settings.
                   </p>
-                  <div className="rounded-card border border-app-border bg-surface-input p-3">
+                  <div className="border-y border-app-border py-3">
                     <p className="font-medium text-text-primary">Requested access</p>
                     <p className="mt-1">Read workout history, routines, strength progress, personal records, weekly summaries, and training context. Import completed workouts only when separately enabled.</p>
                   </div>
@@ -164,7 +165,7 @@ export function OAuthConsentPage({ session, isAuthLoading, onNavigate }: OAuthCo
               </div>
             </>
           ) : null}
-        </Card>
+        </div>
       </div>
     </main>
   )
@@ -173,10 +174,7 @@ export function OAuthConsentPage({ session, isAuthLoading, onNavigate }: OAuthCo
 function ConsentShell({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="space-y-4">
-      <div>
-        <p className="text-sm font-medium text-text-muted">strengthOS authorization</p>
-        <h1 className="text-xl font-semibold">{title}</h1>
-      </div>
+      <h1 className="break-words text-xl font-semibold tracking-tight">{title}</h1>
       {children}
     </div>
   )
@@ -185,7 +183,7 @@ function ConsentShell({ title, children }: { title: string; children: ReactNode 
 function ConsentDetail({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-xs uppercase text-text-muted">{label}</dt>
+      <dt className="text-sm font-medium text-text-secondary">{label}</dt>
       <dd className="break-words text-text-primary">{value}</dd>
     </div>
   )

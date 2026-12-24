@@ -5,7 +5,13 @@ import { QuestButton } from './QuestButton'
 import { CurrentOutfit } from './CurrentOutfit'
 import type { Quests } from './useQuests'
 
-export function HomeAvatar({ quests, onOpenProfile }: { quests: Quests; onOpenProfile: () => void }) {
+type HomeAvatarProps = {
+  quests: Quests
+  onOpenProfile: () => void
+  onFindWorkout?: () => void
+}
+
+export function HomeAvatar({ quests, onOpenProfile, onFindWorkout }: HomeAvatarProps) {
   const { data, failed, retry } = quests
   return (
     <>
@@ -20,12 +26,12 @@ export function HomeAvatar({ quests, onOpenProfile }: { quests: Quests; onOpenPr
             <Avatar gender={data.gender} outfit={data} />
             <CurrentOutfit outfit={data} onSetAvatar={data.gender ? undefined : onOpenProfile} />
           </div>
-          <QuestButton state={data} open={quests.detailsOpen} setOpen={quests.setDetailsOpen} />
+          <QuestButton state={data} open={quests.detailsOpen} setOpen={quests.setDetailsOpen} onFindWorkout={onFindWorkout} />
         </>
       ) : !failed ? (
         <div aria-label="Loading avatar and quests" role="status" className="space-y-4">
           <LoadingSkeleton className="mx-auto h-[clamp(192px,min(40svh,100svh_-_376px),380px)] w-28 rounded-full" />
-          <LoadingSkeleton className="h-28" />
+          <LoadingSkeleton className="mx-auto h-8 w-48" />
           <LoadingSkeleton className="h-16" />
         </div>
       ) : null}

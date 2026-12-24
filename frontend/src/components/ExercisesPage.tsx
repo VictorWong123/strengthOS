@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Exercise } from '../lib/types'
 import { ExercisePicker } from './ExercisePicker'
-import { ErrorState, MobileHeader, SecondaryButton } from './ui'
+import { ErrorState, BackButton, MobileHeader, SecondaryButton } from './ui'
 
 type ExercisesPageProps = {
   banners: ReactNode
@@ -26,14 +26,7 @@ export function ExercisesPage({
 }: ExercisesPageProps) {
   return (
     <div className="space-y-4">
-      <MobileHeader
-        title={<h1 className="text-3xl font-bold tracking-tight">Exercises</h1>}
-        leftAction={
-          <button type="button" onClick={onBack} className="touch-target rounded-full bg-surface-card px-3 text-sm font-medium text-accent-blue shadow-card">
-            Back
-          </button>
-        }
-      />
+      <MobileHeader title="Exercises" leftAction={<BackButton onClick={onBack} />} />
       {banners}
       {loadError && !isLoading ? (
         <ErrorState

@@ -1,16 +1,18 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { ChevronRight } from 'lucide-react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { reviewQuest } from '../lib/quests'
+import { summarizeExercises } from '../lib/training'
 import type { Exercise, Workout, WorkoutExercise, WorkoutSet } from '../lib/types'
 import { HomeAvatar } from './quests/HomeAvatar'
 import { Points } from './quests/Points'
 import type { Quests } from './quests/useQuests'
-import { BottomSheet, MetricCard, MobileHeader, SurfaceCard, TextButton } from './ui'
+import { BottomSheet, MetricCard, MobileHeader, Wordmark } from './ui'
 
 type WeeklySummary = {
   workoutCount: number
   poundsLifted: number
   exercisesCompleted: number
-  heaviestExercise: string
+  heaviestExercise: string | null
 }
 
 type HomePageProps = {
@@ -49,65 +51,77 @@ export function HomePage({
     if (reviewing) quests.reviewWorkout(workout.id)
   }
 
+  const recent = useRef<HTMLHeadingElement>(null)
+
+  function findWorkout() {
+    quests.setDetailsOpen(false)
+    // Wait for the sheet to restore focus and release the page scroll lock.
+    requestAnimationFrame(() => {
+      recent.current?.focus({ preventScroll: true })
+      recent.current?.scrollIntoView({ block: 'start' })
+    })
+  }
+
   const recentWorkouts = completedWorkouts.slice(0, 5)
+  const canReview = review && !review.goal.earned && recentWorkouts.some((workout) => !review.workouts.includes(workout.id))
   const selectedWorkoutDetails = useWorkoutDetails(selectedWorkout, workoutExercises, sets, exerciseById)
 
   return (
     <div className="flex flex-col gap-4">
       <MobileHeader
-        title={<h1 className="text-4xl font-bold tracking-tight">Home</h1>}
-        leftAction={quests.data ? (
-          <Points value={quests.data.balance} className="rounded-full bg-surface-warning px-2 py-1.5 text-xs min-[375px]:px-2.5 min-[375px]:text-sm" />
-        ) : null}
-        rightAction={
-          <TextButton className="bg-surface-card px-3 shadow-card" aria-label="Open profile" onClick={onOpenProfile}>
-            Profile
-          </TextButton>
-        }
+        title={<><span className="sr-only">Home · </span><Wordmark /></>}
+        rightAction={quests.data && <Points value={quests.data.balance} />}
       />
       {banners}
-      <HomeAvatar quests={quests} onOpenProfile={onOpenProfile} />
+      <HomeAvatar
+        quests={quests}
+        onOpenProfile={onOpenProfile}
+        onFindWorkout={canReview ? findWorkout : undefined}
+      />
 
-      <SurfaceCard className="overflow-hidden p-0">
-        <h2 className="px-4 pt-4 text-xl font-semibold">Weekly Summary</h2>
-        <div className="mt-3 grid grid-cols-2 gap-px border-t border-app-border bg-app-border [&>div]:rounded-none [&>div]:bg-surface-card [&>div]:px-4">
-          <MetricCard label="Workouts" value={String(weeklySummary.workoutCount)} valueClassName="text-accent-blue" />
-          <MetricCard label="Pounds Lifted" value={formatNumber(weeklySummary.poundsLifted)} />
-          <MetricCard label="Exercises" value={String(weeklySummary.exercisesCompleted)} />
-          <MetricCard label="Heaviest Lift" value={weeklySummary.heaviestExercise} valueClassName="line-clamp-2" />
+      <section className="py-2">
+        <h2 className="text-xl font-semibold tracking-tight">This week</h2>
+        <div className="mt-3 grid grid-cols-[1fr_1fr_1.2fr] gap-3">
+          <MetricCard label="Workouts" value={String(weeklySummary.workoutCount)} valueClassName="text-2xl" />
+          <MetricCard label="Exercises" value={String(weeklySummary.exercisesCompleted)} valueClassName="text-2xl" />
+          <MetricCard label="Pounds lifted" value={formatNumber(weeklySummary.poundsLifted)} valueClassName="text-2xl" />
         </div>
-      </SurfaceCard>
+        {weeklySummary.heaviestExercise && (
+          <div className="mt-3 flex items-baseline justify-between gap-3 text-sm">
+            <span className="shrink-0 text-text-secondary">Heaviest lift</span>
+            <span className="break-words text-right font-medium">{weeklySummary.heaviestExercise}</span>
+          </div>
+        )}
+      </section>
 
-      <SurfaceCard className="p-0">
-        <div className="p-4">
-          <h2 className="text-xl font-semibold">Recent Workouts</h2>
-          {recentWorkouts.length ? (
-            <div className="mt-3 divide-y divide-app-border">
-              {recentWorkouts.map((workout) => (
-                <RecentWorkoutRow
-                  key={workout.id}
-                  workout={workout}
-                  workoutExercises={workoutExercises}
-                  sets={sets}
-                  exerciseById={exerciseById}
-                  reviewed={review && !review.goal.earned && review.workouts.includes(workout.id)}
-                  onSelect={openWorkout}
-                />
-              ))}
-            </div>
-          ) : (
-            <p className="mt-2 text-sm text-text-secondary">Finish a workout to see it here.</p>
-          )}
-        </div>
-      </SurfaceCard>
+      <section className="border-t border-app-border pt-5">
+        <h2 ref={recent} tabIndex={-1} className="scroll-mt-[calc(76px+env(safe-area-inset-top))] text-xl font-semibold tracking-tight">
+          Recent workouts
+        </h2>
+        {recentWorkouts.length ? (
+          <div className="mt-1 divide-y divide-app-border">
+            {recentWorkouts.map((workout) => (
+              <RecentWorkoutRow
+                key={workout.id}
+                workout={workout}
+                workoutExercises={workoutExercises}
+                sets={sets}
+                exerciseById={exerciseById}
+                reviewed={review && !review.goal.earned && review.workouts.includes(workout.id)}
+                onSelect={openWorkout}
+              />
+            ))}
+          </div>
+        ) : (
+          <p className="mt-2 text-sm text-text-secondary">Finish a workout to see it here.</p>
+        )}
+      </section>
 
       <BottomSheet
         open={Boolean(selectedWorkout)}
         onClose={() => setSelection(null)}
         title={selectedWorkout?.name || 'Workout'}
         description={selectedWorkout ? formatWorkoutDate(selectedWorkout) : undefined}
-        className="h-[min(78dvh,720px)]"
-        position="top"
       >
         {selection?.reviewing && review?.workouts.includes(selection.workout.id) ? (
           <div role="status" className="mb-3 flex items-center justify-between rounded-card bg-surface-success p-3 text-sm font-semibold text-accent-done">
@@ -142,18 +156,20 @@ function RecentWorkoutRow({
   return (
     <button
       type="button"
-      className="block w-full py-3 text-left transition first:pt-0 last:pb-0 active:bg-surface-elevated"
+      className="flex w-full items-center gap-3 py-4 text-left active:bg-surface-input"
       onClick={() => onSelect(workout)}
     >
-      <div className="flex items-center justify-between gap-2">
-        <p className="truncate text-base font-semibold">{workout.name || 'Workout'}</p>
-        {reviewed ? <span className="text-xs font-medium text-accent-done">Reviewed</span> : null}
-      </div>
-      <div className="mt-1 flex flex-wrap justify-between gap-x-2 text-sm text-text-secondary">
-        <span>{formatWorkoutDate(workout)}</span>
-        <span>{details.length} exercises</span>
-      </div>
-      <p className="mt-1 line-clamp-2 text-sm text-text-secondary">{summarizeWorkout(details)}</p>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center justify-between gap-2">
+          <span className="truncate font-semibold">{workout.name || 'Workout'}</span>
+          {reviewed ? <span className="text-xs font-medium text-accent-done">Reviewed</span> : null}
+        </span>
+        <span className="mt-0.5 block text-[13px] text-text-secondary">
+          {formatWorkoutDate(workout)} · {details.length} {details.length === 1 ? 'exercise' : 'exercises'}
+        </span>
+        <span className="mt-1 line-clamp-2 text-pretty text-sm text-text-secondary">{summarizeWorkout(details)}</span>
+      </span>
+      <ChevronRight className="shrink-0 text-text-muted" size={18} aria-hidden="true" />
     </button>
   )
 }
@@ -189,12 +205,12 @@ function WorkoutDetails({ details }: { details: WorkoutDetail[] }) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3">
-        <MetricCard label="Completed Sets" value={String(completedSets.length)} />
-        <MetricCard label="Volume" value={formatNumber(totalVolume)} />
+        <MetricCard label="Completed sets" value={String(completedSets.length)} />
+        <MetricCard label="Volume" value={`${formatNumber(totalVolume)} lb`} />
       </div>
-      <div className="space-y-3">
+      <div className="divide-y divide-app-border border-t border-app-border">
         {details.map((detail, index) => (
-          <div key={`${detail.exercise?.id ?? 'unknown'}-${index}`} className="rounded-card border border-app-border bg-surface-input p-3">
+          <div key={`${detail.exercise?.id ?? 'unknown'}-${index}`} className="py-4">
             <h3 className="truncate font-semibold">{detail.exercise?.name ?? 'Unknown exercise'}</h3>
             {detail.exercise?.equipment ? <p className="mt-1 text-xs text-text-muted">{detail.exercise.equipment}</p> : null}
             <div className="mt-3 space-y-2">
@@ -217,9 +233,8 @@ function WorkoutDetails({ details }: { details: WorkoutDetail[] }) {
 }
 
 function summarizeWorkout(details: WorkoutDetail[]) {
-  const names = details.map((detail) => detail.exercise?.name).filter(Boolean)
-  if (!names.length) return 'No exercises logged.'
-  return names.slice(0, 3).join(', ') + (names.length > 3 ? ` +${names.length - 3} more` : '')
+  if (!details.length) return 'No exercises logged.'
+  return summarizeExercises(details.map((detail) => detail.exercise?.name ?? 'Unknown exercise'))
 }
 
 function formatSet(set: WorkoutSet) {

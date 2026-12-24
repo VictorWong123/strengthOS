@@ -3,7 +3,7 @@ import type { ItemId } from '../../lib/quests'
 
 export function Garment({ item }: { item: ItemId }) {
   return (
-    <svg viewBox="0 0 48 48" className="h-8 w-8 shrink-0 min-[375px]:h-10 min-[375px]:w-10" aria-hidden="true" strokeLinejoin="round" strokeWidth="1.5">
+    <svg viewBox="0 0 48 48" className="h-8 w-8 shrink-0" aria-hidden="true" strokeLinejoin="round" strokeWidth="1.5">
       {item === 'tank' ? (
         <g stroke="#a8b9d3" fill="#fff">
           <path d="M12 6 19 4C19 17 29 17 29 4L36 6Q34 15 39 19L38 42Q24 46 10 42L9 19Q14 15 12 6Z" />

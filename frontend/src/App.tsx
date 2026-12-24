@@ -33,7 +33,7 @@ import { cancelPendingGoogleSignIn } from './lib/googleAuth'
 import { getRecoveryClient } from './lib/recoveryAuth'
 import { supabase } from './lib/supabase'
 import { loadPages } from './lib/supabasePages'
-import { formatRoutineTarget, parseRoutineTarget } from './lib/training'
+import { formatRoutineTarget, parseRoutineTarget, summarizeExercises } from './lib/training'
 import type { Exercise, Routine, RoutineExercise, Workout, WorkoutExercise, WorkoutSet } from './lib/types'
 
 const WORKOUT_COLUMNS = 'id, user_id, name, started_at, completed_at, notes'
@@ -69,7 +69,6 @@ type DraftRoutineExercise = RoutineExercise & {
 type RoutineDraft = {
   sourceKey: string
   routineId: string | null
-  title: string
   name: string
   notes: string
   exercises: DraftRoutineExercise[]
@@ -162,7 +161,6 @@ function SessionApp({ session }: { session: Session }) {
   const [routineToDelete, setRoutineToDelete] = useState<Routine | null>(null)
   // Keep unsaved edits in this signed-in session, independently for each editor.
   const [routineDrafts, setRoutineDrafts] = useState(() => new Map<string, RoutineDraft>())
-  const [routineValidationError, setRoutineValidationError] = useState('')
   const [isSavingRoutine, setIsSavingRoutine] = useState(false)
 
   const [exercises, setExercises] = useState<Exercise[]>([])
@@ -252,7 +250,7 @@ function SessionApp({ session }: { session: Session }) {
     const completedWorkoutExerciseIds = new Set<string>()
     let poundsLifted = 0
     let heaviestWeight = 0
-    let heaviestExercise = 'None'
+    let heaviestExercise: string | null = null
 
     for (const item of workoutExercises) {
       if (weeklyWorkoutIds.has(item.workout_id)) weeklyWorkoutExerciseById.set(item.id, item)
@@ -305,8 +303,6 @@ function SessionApp({ session }: { session: Session }) {
     setRoutineOrder(loadRoutineOrder(session.user.id))
     void loadData(true)
   }, [session.user.id])
-
-  useEffect(() => setRoutineValidationError(''), [pathname])
 
   const routineDraft = useMemo(() => {
     if (route.name === 'routine-new') {
@@ -796,16 +792,8 @@ function SessionApp({ session }: { session: Session }) {
     if (!session || !routineDraft) return
 
     const name = routineDraft.name.trim()
-    if (!name) {
-      setRoutineValidationError('Routine name is required.')
-      return
-    }
-    if (!routineDraft.exercises.length) {
-      setRoutineValidationError('Add at least one exercise.')
-      return
-    }
+    if (!name || !routineDraft.exercises.length) return
 
-    setRoutineValidationError('')
     setIsSavingRoutine(true)
 
     let routineId = routineDraft.routineId
@@ -894,7 +882,6 @@ function SessionApp({ session }: { session: Session }) {
 
   function discardRoutineDraft() {
     if (routineDraft) clearRoutineDraft(routineDraft.sourceKey)
-    setRoutineValidationError('')
     navigate('/workout')
   }
 
@@ -945,12 +932,7 @@ function SessionApp({ session }: { session: Session }) {
   function routineSummary(routineId: string) {
     const items = routineExercisesByRoutineId.get(routineId) ?? []
     if (!items.length) return 'No exercises yet.'
-    return items
-      .map((item) => {
-        const exercise = exerciseById.get(item.exercise_id)
-        return exercise ? `${exercise.name}${exercise.equipment ? ` (${exercise.equipment})` : ''}` : 'Unknown exercise'
-      })
-      .join(', ')
+    return summarizeExercises(items.map((item) => exerciseById.get(item.exercise_id)?.name ?? 'Unknown exercise'))
   }
 
   const routineActionTarget = selectedRoutineId ? orderedRoutines.find((routine) => routine.id === selectedRoutineId) ?? null : null
@@ -962,7 +944,7 @@ function SessionApp({ session }: { session: Session }) {
       <BottomSheet
         open={pickerMode !== null}
         onClose={() => setPickerMode(null)}
-        title={pickerMode === 'routine' ? 'Add Exercise to Routine' : 'Add Exercise'}
+        title={pickerMode === 'routine' ? 'Add exercise to routine' : 'Add exercise'}
         contentClassName="bg-surface-page md:px-6"
       >
         <ExercisePicker
@@ -1029,7 +1011,7 @@ function SessionApp({ session }: { session: Session }) {
             setPickerMode(null)
           }}
         >
-          Add to Routine
+          Add to routine
         </PrimaryButton>
       )
     }
@@ -1042,7 +1024,7 @@ function SessionApp({ session }: { session: Session }) {
           void addExerciseToWorkout(exercise, true)
         }}
       >
-        Add to Workout
+        Add to workout
       </PrimaryButton>
     )
   }
@@ -1143,7 +1125,6 @@ function SessionApp({ session }: { session: Session }) {
             mode={route.name === 'routine-new' ? 'new' : 'edit'}
             banners={renderBanners()}
             draft={routineDraft}
-            validationError={routineValidationError}
             isSaving={isSavingRoutine}
             onBack={discardRoutineDraft}
             onNameChange={(name) => updateRoutineDraft((current) => ({ ...current, name }))}
@@ -1176,7 +1157,6 @@ function SessionApp({ session }: { session: Session }) {
           <ProfilePage
             session={session}
             banners={renderBanners()}
-            onNavigate={navigate}
             onStatus={setStatus}
           />
         )
@@ -1347,7 +1327,6 @@ function buildRoutineDraft({
   return {
     sourceKey: routine?.id ?? 'new',
     routineId: routine?.id ?? null,
-    title: routine ? 'Edit Routine' : 'New Routine',
     name: routine?.name ?? '',
     notes: routine?.notes ?? '',
     exercises: routineExercises.map((item) => buildDraftRoutineExercise(item, exerciseById.get(item.exercise_id) ?? null)),
