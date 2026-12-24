@@ -1,7 +1,6 @@
-import { CalendarDays, ChevronRight, Dumbbell, Trophy, UserRound } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import type { Exercise, Workout, WorkoutExercise, WorkoutSet } from '../lib/types'
-import { BottomSheet, IconButton, MetricCard, MobileHeader, SurfaceCard } from './ui'
+import { BottomSheet, MetricCard, MobileHeader, SurfaceCard, TextButton } from './ui'
 
 type WeeklySummary = {
   workoutCount: number
@@ -43,9 +42,9 @@ export function HomePage({
       <MobileHeader
         title={<h1 className="text-4xl font-bold tracking-tight">Home</h1>}
         rightAction={
-          <IconButton className="bg-surface-card shadow-card" aria-label="Open profile" onClick={onOpenProfile}>
-            <UserRound className="h-5 w-5" aria-hidden="true" />
-          </IconButton>
+          <TextButton className="bg-surface-card px-3 shadow-card" aria-label="Open profile" onClick={onOpenProfile}>
+            Profile
+          </TextButton>
         }
       />
       {banners}
@@ -113,24 +112,15 @@ function RecentWorkoutRow({
   return (
     <button
       type="button"
-      className="flex w-full items-start justify-between gap-4 py-3 text-left transition first:pt-0 last:pb-0 active:bg-surface-elevated"
+      className="block w-full py-3 text-left transition first:pt-0 last:pb-0 active:bg-surface-elevated"
       onClick={() => onSelect(workout)}
     >
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-base font-semibold">{workout.name || 'Workout'}</p>
-        <div className="mt-1 flex flex-wrap gap-2 text-sm text-text-secondary">
-          <span className="inline-flex items-center gap-1">
-            <CalendarDays className="h-4 w-4" aria-hidden="true" />
-            {formatWorkoutDate(workout)}
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <Dumbbell className="h-4 w-4" aria-hidden="true" />
-            {details.length} exercises
-          </span>
-        </div>
-        <p className="mt-1 line-clamp-2 text-sm text-text-secondary">{summarizeWorkout(details)}</p>
+      <p className="truncate text-base font-semibold">{workout.name || 'Workout'}</p>
+      <div className="mt-1 flex flex-wrap justify-between gap-x-2 text-sm text-text-secondary">
+        <span>{formatWorkoutDate(workout)}</span>
+        <span>{details.length} exercises</span>
       </div>
-      <ChevronRight className="mt-1 h-5 w-5 shrink-0 text-text-muted" aria-hidden="true" />
+      <p className="mt-1 line-clamp-2 text-sm text-text-secondary">{summarizeWorkout(details)}</p>
     </button>
   )
 }
@@ -172,13 +162,8 @@ function WorkoutDetails({ details }: { details: WorkoutDetail[] }) {
       <div className="space-y-3">
         {details.map((detail, index) => (
           <div key={`${detail.exercise?.id ?? 'unknown'}-${index}`} className="rounded-card border border-app-border bg-surface-input p-3">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <h3 className="truncate font-semibold">{detail.exercise?.name ?? 'Unknown exercise'}</h3>
-                <p className="mt-1 text-xs text-text-muted">{detail.exercise?.equipment ?? 'No equipment'}</p>
-              </div>
-              <Trophy className="h-4 w-4 shrink-0 text-accent-blue" aria-hidden="true" />
-            </div>
+            <h3 className="truncate font-semibold">{detail.exercise?.name ?? 'Unknown exercise'}</h3>
+            <p className="mt-1 text-xs text-text-muted">{detail.exercise?.equipment ?? 'No equipment'}</p>
             <div className="mt-3 space-y-2">
               {detail.sets.length ? (
                 detail.sets.map((set) => (

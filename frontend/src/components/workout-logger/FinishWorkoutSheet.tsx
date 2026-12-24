@@ -1,5 +1,5 @@
 import type { Exercise, ExerciseRecord, Workout, WorkoutExercise, WorkoutSet } from '../../lib/types'
-import { BottomSheet, DeleteIconButton, MetricCard, PrimaryButton } from '../ui'
+import { BottomSheet, DeleteTextButton, MetricCard, PrimaryButton } from '../ui'
 
 type WorkoutPr = {
   exerciseName: string
@@ -45,16 +45,10 @@ export function FinishWorkoutSheet({
       title="Finish Workout"
       description="Review the session before saving."
       footer={
-        <div className="grid gap-3">
-          <PrimaryButton onClick={onSave}>Save Workout</PrimaryButton>
+        <div className="flex items-center gap-4">
+          <DeleteTextButton label="Discard" aria-label="Discard workout" onClick={onDiscard} />
+          <PrimaryButton className="flex-1" onClick={onSave}>Save Workout</PrimaryButton>
         </div>
-      }
-      headerAction={
-        <DeleteIconButton
-          label="Discard workout"
-          className="mr-2 h-10 w-10"
-          onClick={onDiscard}
-        />
       }
     >
       <div className="space-y-4">

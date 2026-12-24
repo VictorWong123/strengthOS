@@ -20,6 +20,7 @@ import {
   DismissibleBanner,
   PrimaryButton,
   SecondaryButton,
+  type StatusMessage,
 } from './components/ui'
 import { assignReturnToAfterAuth, logAuthEvent } from './lib/authRedirect'
 import { authCallbackHasError, clearSensitiveAuthUrl, loginCallbackNotice, clearLoginCallbackNotice, loginHasAuthCallback } from './lib/authFlow'
@@ -52,13 +53,6 @@ type Route =
   | { name: 'oauth-consent'; pathname: '/oauth/consent' }
   | { name: 'routine-new'; pathname: '/routines/new' }
   | { name: 'routine-edit'; pathname: string; routineId: string }
-
-type StatusTone = 'warning' | 'danger' | 'success'
-
-type StatusMessage = {
-  tone: StatusTone
-  message: string
-}
 
 type PickerMode = 'workout' | 'routine'
 type ExerciseDetailSource = 'workout' | 'routine' | 'library' | 'active-workout'
@@ -557,8 +551,8 @@ function SessionApp({ session }: { session: Session }) {
 
     const workoutExercise = data as WorkoutExercise
     setWorkoutExercises((current) => [...current, workoutExercise])
+    setStatus(null)
     await addSet(workoutExercise.id, exercise.id)
-    setStatus({ tone: 'success', message: `${exercise.name} added to workout.` })
 
     if (navigateAfter) navigate('/workout/active')
     return true
@@ -614,7 +608,7 @@ function SessionApp({ session }: { session: Session }) {
       setSets((current) => [...current, ...((insertedSets ?? []) as WorkoutSet[])])
     }
 
-    setStatus({ tone: 'success', message: `${routine.name} started.` })
+    setStatus(null)
     navigate('/workout/active')
   }
 
@@ -695,7 +689,7 @@ function SessionApp({ session }: { session: Session }) {
       return
     }
 
-    setStatus({ tone: 'success', message: 'Workout finished.' })
+    setStatus(null)
     navigate('/workout')
   }
 
@@ -721,7 +715,7 @@ function SessionApp({ session }: { session: Session }) {
       return
     }
 
-    setStatus({ tone: 'success', message: 'Workout discarded.' })
+    setStatus(null)
     navigate('/workout')
   }
 
@@ -760,7 +754,7 @@ function SessionApp({ session }: { session: Session }) {
       }
     }
 
-    setStatus({ tone: 'success', message: `${routine.name} duplicated.` })
+    setStatus(null)
     await loadData(false)
     setRoutineOrder((current) => {
       const next = insertAfter(current, routine.id, duplicatedRoutine.id)
@@ -788,7 +782,7 @@ function SessionApp({ session }: { session: Session }) {
     })
     setRoutineToDelete(null)
     setSelectedRoutineId(null)
-    setStatus({ tone: 'success', message: `${target.name} deleted.` })
+    setStatus(null)
   }
 
   function reorderRoutines(routineIds: string[]) {
@@ -846,7 +840,7 @@ function SessionApp({ session }: { session: Session }) {
         exercises: [...current.exercises, item],
       }
     })
-    setStatus({ tone: 'success', message: `${exercise.name} added to routine draft.` })
+    setStatus(null)
   }
 
   async function saveRoutine() {
@@ -944,7 +938,7 @@ function SessionApp({ session }: { session: Session }) {
       })
     }
     setIsSavingRoutine(false)
-    setStatus({ tone: 'success', message: createdRoutine ? 'Routine created.' : 'Routine updated.' })
+    setStatus(null)
     setRoutineDraft(null)
     navigate('/workout')
   }

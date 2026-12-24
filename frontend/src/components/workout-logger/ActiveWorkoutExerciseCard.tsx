@@ -1,7 +1,6 @@
-import { Plus } from 'lucide-react'
 import type { Exercise, WorkoutSet } from '../../lib/types'
 import { ExerciseSummary } from '../ExerciseSummary'
-import { IconButton, SecondaryButton, SurfaceCard, TimerIconButton } from '../ui'
+import { SecondaryButton, SurfaceCard, TextButton } from '../ui'
 import { SetRow } from './SetRow'
 import { formatPreviousSet, formatRestDuration } from './formatters'
 
@@ -48,15 +47,14 @@ export function ActiveWorkoutExerciseCard({
             <p className="mt-1 text-sm text-text-secondary">No equipment</p>
           </div>
         )}
-        <div className="flex shrink-0 flex-col items-center min-[360px]:flex-row">
-          <TimerIconButton
-            label={`Set rest for ${exercise?.name ?? 'exercise'} (${formatRestDuration(effectiveRestSeconds)})`}
-            onClick={onChangeRestSeconds}
-          />
-          <IconButton className="bg-surface-blue text-accent-blue" aria-label={`Add set to ${exercise?.name ?? 'exercise'}`} onClick={onAddSet}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-          </IconButton>
-        </div>
+        <TextButton
+          className="flex-col gap-0 rounded-xl bg-surface-blue px-3"
+          aria-label={`Set rest for ${exercise?.name ?? 'exercise'} (${formatRestDuration(effectiveRestSeconds)})`}
+          onClick={onChangeRestSeconds}
+        >
+          <span className="text-xs">Rest</span>
+          <span className="font-semibold">{formatRestDuration(effectiveRestSeconds)}</span>
+        </TextButton>
       </div>
 
       <div className="workout-set-grid mb-2 text-[11px] font-medium uppercase tracking-wide text-text-muted">
@@ -82,8 +80,7 @@ export function ActiveWorkoutExerciseCard({
       </div>
 
       <div className="mt-3 flex px-1">
-        <SecondaryButton className="min-h-11 flex-1 py-2 text-accent-blue" onClick={onAddSet}>
-          <Plus className="h-4 w-4" aria-hidden="true" />
+        <SecondaryButton className="min-h-11 flex-1 py-2 text-accent-blue" aria-label={`Add set to ${exercise?.name ?? 'exercise'}`} onClick={onAddSet}>
           Add Set
         </SecondaryButton>
       </div>

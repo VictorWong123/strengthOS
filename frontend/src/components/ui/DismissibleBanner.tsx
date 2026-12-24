@@ -1,34 +1,25 @@
-// Inline status banner with optional icon and dismiss action.
-import { X, type LucideIcon } from 'lucide-react'
+// Inline warning or error with an optional dismiss action.
 import type { ReactNode } from 'react'
-import { IconButton } from './IconButton'
+import { TextButton } from './TextButton'
 import { cn } from './utils'
 
-type Tone = 'default' | 'warning' | 'danger' | 'success'
+export type StatusMessage = {
+  tone: 'warning' | 'danger'
+  message: string
+}
 
 type BannerProps = {
-  icon?: LucideIcon
-  tone?: Tone
+  tone?: StatusMessage['tone']
   children: ReactNode
   onDismiss?: () => void
 }
 
-export function DismissibleBanner({ icon: Icon, tone = 'warning', children, onDismiss }: BannerProps) {
-  const toneClass = {
-    default: 'bg-surface-input text-text-primary',
-    warning: 'bg-surface-warning text-text-primary',
-    danger: 'bg-surface-danger text-text-primary',
-    success: 'bg-surface-success text-text-primary',
-  }[tone]
-
+export function DismissibleBanner({ tone = 'warning', children, onDismiss }: BannerProps) {
   return (
-    <div className={cn('flex items-center gap-3 rounded-card px-4 py-2', toneClass)}>
-      {Icon ? <Icon className="h-5 w-5 shrink-0" aria-hidden="true" /> : null}
+    <div className={cn('flex items-center gap-3 rounded-card px-4 py-2 text-text-primary', tone === 'danger' ? 'bg-surface-danger' : 'bg-surface-warning')}>
       <div className="min-w-0 flex-1 text-sm">{children}</div>
       {onDismiss ? (
-        <IconButton aria-label="Dismiss message" className="bg-surface-card/70" onClick={onDismiss}>
-          <X className="h-4 w-4" aria-hidden="true" />
-        </IconButton>
+        <TextButton aria-label="Dismiss message" onClick={onDismiss}>Dismiss</TextButton>
       ) : null}
     </div>
   )

@@ -1,4 +1,3 @@
-import { ClipboardPlus } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { Exercise, RoutineExercise } from '../lib/types'
 import { RoutineEditor } from './RoutineUI'
@@ -81,7 +80,6 @@ export function RoutineEditorPage({
         />
       ) : (
         <EmptyState
-          icon={ClipboardPlus}
           title="Preparing routine editor"
           description="Routine data will appear once loading finishes."
         />

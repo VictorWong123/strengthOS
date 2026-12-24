@@ -1,5 +1,4 @@
 // Keep the set editable until a deliberate left swipe is released.
-import { ChevronsLeft } from 'lucide-react'
 import { useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { cn } from '../ui'
 
@@ -87,16 +86,11 @@ export function SwipeToDeleteSet({ children, displayOrder, onDelete }: Props) {
       <div
         aria-hidden="true"
         className={cn(
-          'pointer-events-none absolute inset-0 -z-10 flex items-center gap-2 px-3 text-sm font-medium',
+          'pointer-events-none absolute inset-0 -z-10 flex items-center px-3 text-sm font-medium',
           ready ? 'justify-center bg-accent-danger text-white' : 'justify-end bg-surface-danger text-accent-danger',
         )}
       >
-        {ready ? 'Release to delete' : (
-          <>
-            {progress >= 0.5 ? 'Keep swiping' : null}
-            <ChevronsLeft className="h-5 w-5" />
-          </>
-        )}
+        {ready ? 'Release to delete' : progress >= 0.5 ? 'Keep swiping' : null}
       </div>
       <div
         className={cn('workout-set-grid relative bg-surface-card', !progress && 'motion-safe:transition-transform')}

@@ -1,4 +1,3 @@
-import { AlertTriangle } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { Exercise } from '../lib/types'
 import { ExercisePicker } from './ExercisePicker'
@@ -38,7 +37,6 @@ export function ExercisesPage({
       {banners}
       {loadError && !isLoading ? (
         <ErrorState
-          icon={AlertTriangle}
           title="Unable to load exercises"
           description={loadError}
           action={<SecondaryButton onClick={onRetry}>Retry</SecondaryButton>}

@@ -1,7 +1,6 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { buildWorkoutHeatmap } from '../../lib/workoutHeatmap'
-import { IconButton, SurfaceCard, cn } from '../ui'
+import { SurfaceCard, TextButton, cn } from '../ui'
 
 export function WorkoutHeatmap({ dates }: { dates: string[] }) {
   const { months, workouts } = useMemo(() => buildWorkoutHeatmap(dates), [dates])
@@ -35,12 +34,8 @@ export function WorkoutHeatmap({ dates }: { dates: string[] }) {
           </p>
         </div>
         <div className="hidden gap-1 sm:flex">
-          <IconButton aria-label="Earlier months" disabled={atStart} onClick={() => page(-1)}>
-            <ChevronLeft size={18} />
-          </IconButton>
-          <IconButton aria-label="Later months" disabled={atEnd} onClick={() => page(1)}>
-            <ChevronRight size={18} />
-          </IconButton>
+          <TextButton aria-label="Earlier months" disabled={atStart} onClick={() => page(-1)}>Earlier</TextButton>
+          <TextButton aria-label="Later months" disabled={atEnd} onClick={() => page(1)}>Later</TextButton>
         </div>
       </div>
       <div className="flex gap-2 text-xs">

@@ -1,15 +1,19 @@
-// Compact quick-action tile with an icon and label.
-import type { ReactNode } from 'react'
+// Text tile for routine and exercise shortcuts.
+type QuickActionProps = {
+  title: string
+  description: string
+  onClick: () => void
+}
 
-export function RoutineQuickAction({ icon, label, onClick }: { icon: ReactNode; label: string; onClick: () => void }) {
+export function RoutineQuickAction({ title, description, onClick }: QuickActionProps) {
   return (
     <button
       type="button"
-      className="flex min-h-[76px] min-w-0 items-center gap-3 rounded-card bg-surface-card shadow-card p-4 text-left transition active:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue"
       onClick={onClick}
+      className="flex min-h-[76px] w-full flex-col items-start rounded-card bg-surface-card p-4 text-left shadow-card transition active:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card"
     >
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-button bg-surface-input text-accent-blue">{icon}</span>
-      <span className="min-w-0 truncate font-semibold">{label}</span>
+      <span className="text-base font-semibold">{title}</span>
+      <span className="mt-1 text-sm text-text-secondary">{description}</span>
     </button>
   )
 }

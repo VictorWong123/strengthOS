@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { Bot, ShieldCheck, TriangleAlert } from 'lucide-react'
 import { currentInternalPath } from '../lib/returnTo'
 import { supabase } from '../lib/supabase'
 import { Card, PrimaryButton, SecondaryButton } from './ui'
@@ -119,26 +118,26 @@ export function OAuthConsentPage({ session, isAuthLoading, onNavigate }: OAuthCo
       <div className="mx-auto flex min-h-[calc(100vh-64px)] max-w-lg items-center">
         <Card className="w-full space-y-5">
           {state.name === 'loading' ? (
-            <ConsentShell icon={<ShieldCheck className="h-6 w-6" aria-hidden="true" />} title="Loading authorization request">
+            <ConsentShell title="Loading authorization request">
               <p className="text-sm text-text-secondary">Checking your strengthOS session and the ChatGPT access request.</p>
             </ConsentShell>
           ) : null}
 
           {state.name === 'missing-id' ? (
-            <ConsentShell icon={<TriangleAlert className="h-6 w-6" aria-hidden="true" />} title="Missing authorization request">
+            <ConsentShell title="Missing authorization request">
               <p className="text-sm text-text-secondary">Open this page from ChatGPT so strengthOS can receive an authorization request.</p>
             </ConsentShell>
           ) : null}
 
           {state.name === 'error' ? (
-            <ConsentShell icon={<TriangleAlert className="h-6 w-6" aria-hidden="true" />} title="Authorization request unavailable">
+            <ConsentShell title="Authorization request unavailable">
               <p className="text-sm text-text-secondary">{state.message}</p>
             </ConsentShell>
           ) : null}
 
           {state.name === 'ready' ? (
             <>
-              <ConsentShell icon={<Bot className="h-6 w-6" aria-hidden="true" />} title={`Allow ${state.details.client.name || 'this AI client'}?`}>
+              <ConsentShell title={`Allow ${state.details.client.name || 'this AI client'}?`}>
                 <div className="space-y-3 text-sm text-text-secondary">
                   <p>
                     An external AI client is requesting access to your strengthOS workout data. Workout imports stay disabled until you enable them in Profile settings.
@@ -171,15 +170,12 @@ export function OAuthConsentPage({ session, isAuthLoading, onNavigate }: OAuthCo
   )
 }
 
-function ConsentShell({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
+function ConsentShell({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-3">
-        <div className="flex h-12 w-12 items-center justify-center rounded-button bg-surface-input text-accent-blue">{icon}</div>
-        <div>
-          <p className="text-sm font-medium text-text-muted">strengthOS authorization</p>
-          <h1 className="text-xl font-semibold">{title}</h1>
-        </div>
+      <div>
+        <p className="text-sm font-medium text-text-muted">strengthOS authorization</p>
+        <h1 className="text-xl font-semibold">{title}</h1>
       </div>
       {children}
     </div>

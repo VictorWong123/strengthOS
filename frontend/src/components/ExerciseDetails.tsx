@@ -1,9 +1,8 @@
-import { X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { bestCompletedSet, estimatedOneRepMax } from '../lib/performance'
 import type { Exercise, WorkoutSet } from '../lib/types'
 import { ExerciseMedia } from './ExerciseMedia'
-import { Badge, IconButton, SurfaceCard } from './ui'
+import { Badge, SurfaceCard, TextButton } from './ui'
 
 type Props = {
   exercise: Exercise
@@ -33,9 +32,7 @@ export function ExerciseDetails({ exercise, sets, open = true, onClose, action }
               ))}
             </div>
           </div>
-          <IconButton aria-label="Close exercise details" variant="ghost" onClick={onClose}>
-            <X className="h-5 w-5" aria-hidden="true" />
-          </IconButton>
+          <TextButton aria-label="Close exercise details" onClick={onClose}>Close</TextButton>
         </div>
         <div className="overflow-hidden rounded-card border border-app-border bg-surface-input">
           <ExerciseMedia

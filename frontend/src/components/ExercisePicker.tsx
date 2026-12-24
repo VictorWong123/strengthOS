@@ -1,9 +1,8 @@
-import { Plus, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { createSearchIndex, exerciseSearchScore, type SearchIndex } from '../lib/search'
 import type { Exercise } from '../lib/types'
 import { ExerciseSummary } from './ExerciseSummary'
-import { EmptyState, IconButton, Input, SurfaceCard, cn } from './ui'
+import { EmptyState, Input, Select, SurfaceCard, TextButton, cn } from './ui'
 
 type Props = {
   exercises: Exercise[]
@@ -80,10 +79,13 @@ export function ExercisePicker({
   return (
     <section className="space-y-4">
       <div className={cn('sticky z-20 -mx-4 bg-surface-page/95 px-4 py-3 backdrop-blur md:-mx-6 md:px-6', stickyTopClassName)}>
-        <label className="relative block">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-text-muted" aria-hidden="true" />
-          <Input className="rounded-full bg-surface-card pl-10 shadow-card" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search exercises" />
-        </label>
+        <Input
+          aria-label="Search exercises"
+          className="rounded-full bg-surface-card px-4 shadow-card"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Search exercises"
+        />
         <div className="scrollbar-hidden mt-3 flex gap-2 overflow-x-auto">
           <FilterSelect label="Muscle" value={filters.primary_muscle} options={options.primary_muscle} onChange={(value) => setFilters((current) => ({ ...current, primary_muscle: value }))} />
           <FilterSelect label="Equipment" value={filters.equipment} options={options.equipment} onChange={(value) => setFilters((current) => ({ ...current, equipment: value }))} />
@@ -97,7 +99,6 @@ export function ExercisePicker({
         </div>
       ) : !exercises.length ? (
         <EmptyState
-          icon={<Search className="h-6 w-6" aria-hidden="true" />}
           title="Exercise catalog is empty"
           description="Sync ExerciseDB before searching or adding exercises."
         />
@@ -109,7 +110,6 @@ export function ExercisePicker({
         </div>
       ) : (
         <EmptyState
-          icon={<Search className="h-6 w-6" aria-hidden="true" />}
           title="No exercises found"
           description="Try a different search or clear a filter."
         />
@@ -130,8 +130,8 @@ function FilterSelect({
   onChange: (value: string) => void
 }) {
   return (
-    <select
-      className={cn('min-h-11 shrink-0 rounded-full border border-app-border bg-surface-card px-3 text-sm text-text-primary')}
+    <Select
+      className="min-h-11 w-auto shrink-0 rounded-full border-app-border bg-surface-card px-3 py-2 text-sm"
       aria-label={label}
       value={value}
       onChange={(event) => onChange(event.target.value)}
@@ -142,7 +142,7 @@ function FilterSelect({
           {option}
         </option>
       ))}
-    </select>
+    </Select>
   )
 }
 
@@ -164,9 +164,9 @@ function ExerciseListItem({
         showThumbnail={false}
         onOpenDetails={onOpenDetails}
         action={
-          <IconButton className="bg-surface-blue text-accent-blue" aria-label={`${actionLabel} ${exercise.name}`} onClick={() => onSelect(exercise)}>
-            <Plus className="h-5 w-5" aria-hidden="true" />
-          </IconButton>
+          <TextButton className="bg-surface-blue px-3" aria-label={`${actionLabel} ${exercise.name}`} onClick={() => onSelect(exercise)}>
+            {actionLabel}
+          </TextButton>
         }
       />
     </SurfaceCard>

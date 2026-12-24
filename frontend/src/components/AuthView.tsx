@@ -1,5 +1,4 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Dumbbell } from 'lucide-react'
 import { clearLoginCallbackNotice, loginCallbackNotice, recoveryRedirectUrl } from '../lib/authFlow'
 import { logAuthEvent } from '../lib/authRedirect'
 import { cancelAbandonedGoogleSignIn, cancelPendingGoogleSignIn, completeGoogleSignIn, signInWithGoogle } from '../lib/googleAuth'
@@ -113,12 +112,9 @@ export function AuthView() {
     <main className="flex min-h-screen items-center justify-center px-4 py-8">
       <form className="w-full max-w-md" onSubmit={submit}>
         <Card className="space-y-5">
-          <div className="flex items-center gap-3">
-            <div className="rounded-lg bg-accent-blue p-2 text-white"><Dumbbell className="h-5 w-5" aria-hidden="true" /></div>
-            <div>
-              <h1 className="text-xl font-semibold">strengthOS</h1>
-              <p className="text-sm text-text-secondary">{mode === 'forgot-password' ? 'Reset your password.' : 'Track training without subscription bloat.'}</p>
-            </div>
+          <div>
+            <h1 className="text-xl font-semibold">strengthOS</h1>
+            <p className="text-sm text-text-secondary">{mode === 'forgot-password' ? 'Reset your password.' : 'Track training without subscription bloat.'}</p>
           </div>
           <Input aria-label="Email" autoComplete="email" type="email" placeholder="Email" required value={email} onChange={(event) => setEmail(event.target.value)} />
           {mode !== 'forgot-password' ? (

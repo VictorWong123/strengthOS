@@ -1,14 +1,8 @@
 // Shows OAuth clients connected to StrengthOS and controls their import grants.
 import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { Bot } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { SecondaryButton, SurfaceCard } from './ui'
-
-type StatusMessage = {
-  tone: 'warning' | 'danger' | 'success'
-  message: string
-}
+import { SecondaryButton, SurfaceCard, type StatusMessage } from './ui'
 
 type OAuthGrant = {
   client: { id: string; name: string }
@@ -21,7 +15,7 @@ type ImportPermission = {
 
 type ConnectedAppsCardProps = {
   session: Session
-  onStatus: (status: StatusMessage) => void
+  onStatus: (status: StatusMessage | null) => void
 }
 
 export function ConnectedAppsCard({ session, onStatus }: ConnectedAppsCardProps) {
@@ -68,17 +62,14 @@ export function ConnectedAppsCard({ session, onStatus }: ConnectedAppsCardProps)
       return
     }
     setPermissions((current) => new Map(current).set(grant.client.id, canImport))
-    onStatus({ tone: 'success', message: canImport ? 'Workout imports enabled.' : 'Workout imports disabled.' })
+    onStatus(null)
   }
 
   return (
     <SurfaceCard className="space-y-4">
-      <div className="flex items-start gap-3">
-        <Bot className="mt-1 h-5 w-5 text-accent-blue" aria-hidden="true" />
-        <div>
-          <h2 className="text-xl font-semibold">Connected AI apps</h2>
-          <p className="mt-1 text-sm text-text-secondary">Choose which connected apps can add completed workouts.</p>
-        </div>
+      <div>
+        <h2 className="text-xl font-semibold">Connected AI apps</h2>
+        <p className="mt-1 text-sm text-text-secondary">Choose which connected apps can add completed workouts.</p>
       </div>
       {loadState === 'loading' ? <p className="text-sm text-text-secondary">Loading connected apps…</p> : null}
       {loadState === 'error' ? (

@@ -1,9 +1,8 @@
-import { AlertTriangle, ClipboardPlus, FolderPlus, ListRestart, RefreshCw, Search, Settings2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import type { MouseEvent, PointerEvent, ReactNode } from 'react'
 import type { Routine } from '../lib/types'
-import { RoutineCard, RoutineCardSkeleton, RoutineEmptyState, RoutineGroup, RoutineQuickAction } from './RoutineUI'
-import { DismissibleBanner, ErrorState, IconButton, MobileHeader, SecondaryButton, SectionHeader, cn } from './ui'
+import { RoutineCard, RoutineCardSkeleton, RoutineEmptyState, RoutineGroup } from './RoutineUI'
+import { DismissibleBanner, ErrorState, MobileHeader, RoutineQuickAction, SecondaryButton, SectionHeader, TextButton, cn } from './ui'
 
 const ROUTINE_REORDER_HOLD_MS = 350
 const ROUTINE_REORDER_MOVE_TOLERANCE_PX = 8
@@ -164,40 +163,30 @@ export function WorkoutPage({
       <MobileHeader
         title={<h1 className="text-4xl font-bold tracking-tight">Workout</h1>}
         rightAction={
-          <IconButton className="bg-surface-card shadow-card" aria-label="Workout settings" onClick={() => onNavigate('/profile')}>
-            <Settings2 className="h-5 w-5" aria-hidden="true" />
-          </IconButton>
+          <TextButton className="bg-surface-card shadow-card" aria-label="Workout settings" onClick={() => onNavigate('/profile')}>
+            Settings
+          </TextButton>
         }
       />
       {banners}
       <button
         type="button"
         onClick={onStartEmptyWorkout}
-        className="flex min-h-[64px] w-full items-center justify-start gap-3 rounded-card bg-surface-card shadow-card px-4 py-4 text-left text-lg font-semibold transition active:bg-surface-elevated"
+        className="min-h-[64px] w-full rounded-card bg-surface-card px-4 py-4 text-lg font-semibold text-accent-blue shadow-card transition active:bg-surface-elevated"
       >
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface-blue">
-          <ClipboardPlus className="h-5 w-5 text-accent-blue" aria-hidden="true" />
-        </div>
-        <span>Start Empty Workout</span>
+        Start Empty Workout
       </button>
 
       <div className="space-y-4">
-        <SectionHeader
-          title="Routines"
-          action={
-            <IconButton className="bg-surface-card text-accent-blue shadow-card" aria-label="Create routine" onClick={() => onNavigate('/routines/new')}>
-              <FolderPlus className="h-5 w-5" aria-hidden="true" />
-            </IconButton>
-          }
-        />
+        <SectionHeader title="Routines" />
         <div className="grid grid-cols-2 gap-3">
-          <RoutineQuickAction icon={ClipboardPlus} title="New Routine" description="Build a saved template" onClick={() => onNavigate('/routines/new')} />
-          <RoutineQuickAction icon={Search} title="Explore" description="Browse exercise library" onClick={() => onNavigate('/exercises')} />
+          <RoutineQuickAction title="New Routine" description="Build a saved template" onClick={() => onNavigate('/routines/new')} />
+          <RoutineQuickAction title="Explore" description="Browse exercise library" onClick={() => onNavigate('/exercises')} />
         </div>
       </div>
 
       {showReorderHint ? (
-        <DismissibleBanner icon={ListRestart} tone="warning" onDismiss={onDismissReorderHint}>
+        <DismissibleBanner tone="warning" onDismiss={onDismissReorderHint}>
           Press and hold a routine to reorder
         </DismissibleBanner>
       ) : null}
@@ -210,14 +199,10 @@ export function WorkoutPage({
           </div>
         ) : loadError ? (
           <ErrorState
-            icon={AlertTriangle}
             title="Unable to load routines"
             description={loadError}
             action={
-              <SecondaryButton onClick={onRetry}>
-                <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                Retry
-              </SecondaryButton>
+              <SecondaryButton onClick={onRetry}>Retry</SecondaryButton>
             }
           />
         ) : routines.length ? (

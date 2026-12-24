@@ -1,4 +1,3 @@
-import { Dumbbell, Trophy } from 'lucide-react'
 import { useState, type ChangeEvent } from 'react'
 import type { MuscleGroupVolume, PersonalRecord } from '../lib/analyticsSummary'
 import { Select, SurfaceCard } from './ui'
@@ -41,10 +40,7 @@ function PersonalRecords({ records }: { records: PersonalRecord[] }) {
   const visibleRecords = showAll ? records : records.slice(0, 4)
   return (
     <SurfaceCard className="space-y-4">
-      <div className="flex items-center gap-2">
-        <Trophy className="h-5 w-5 text-accent-warning" aria-hidden="true" />
-        <h3 className="text-lg font-semibold">Personal Records</h3>
-      </div>
+      <h3 className="text-lg font-semibold">Personal Records</h3>
       {records.length ? (
         <ul className="space-y-3">
           {visibleRecords.map((record) => (
@@ -68,10 +64,7 @@ function MuscleGroupBreakdown({ groups }: { groups: MuscleGroupVolume[] }) {
   const visibleGroups = showAll ? groups : groups.slice(0, 6)
   return (
     <SurfaceCard className="space-y-4">
-      <div className="flex items-center gap-2">
-        <Dumbbell className="h-5 w-5 text-accent-blue" aria-hidden="true" />
-        <h3 className="text-lg font-semibold">Muscle Group Breakdown</h3>
-      </div>
+      <h3 className="text-lg font-semibold">Muscle Group Breakdown</h3>
       {groups.length ? (
         <ul className="space-y-3">
           {visibleGroups.map((group) => (

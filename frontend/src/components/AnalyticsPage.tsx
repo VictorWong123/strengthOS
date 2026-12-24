@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Activity, BarChart3 } from 'lucide-react'
 import { MaxWeightProgressChart } from './charts/MaxWeightProgressChart'
 import { VolumeProgressChart } from './charts/VolumeProgressChart'
 import { WorkoutHeatmap } from './charts/WorkoutHeatmap'
@@ -94,12 +93,9 @@ export function AnalyticsPage({ exercises, workouts, workoutExercises, sets }: A
       />
 
       <SurfaceCard className="space-y-4">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 className="text-xl font-semibold">Exercise Progress</h2>
-            <p className="mt-1 text-sm text-text-secondary">{selectedExercise ? selectedExercise.name : 'No logged lifts yet'}</p>
-          </div>
-          <Activity className="mt-1 h-5 w-5 text-accent-blue" aria-hidden="true" />
+        <div>
+          <h2 className="text-xl font-semibold">Exercise Progress</h2>
+          <p className="mt-1 text-sm text-text-secondary">{selectedExercise ? selectedExercise.name : 'No logged lifts yet'}</p>
         </div>
 
         {exercisesWithHistory.length ? (
@@ -134,10 +130,7 @@ export function AnalyticsPage({ exercises, workouts, workoutExercises, sets }: A
           </>
         ) : (
           <div className="rounded-card border border-app-border bg-surface-input p-6 text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-surface-card">
-              <BarChart3 className="h-5 w-5 text-text-secondary" aria-hidden="true" />
-            </div>
-            <h3 className="mt-3 text-lg font-semibold">No lift history</h3>
+            <h3 className="text-lg font-semibold">No lift history</h3>
             <p className="mt-1 text-sm text-text-secondary">Complete sets with weight and reps to build exercise analytics.</p>
           </div>
         )}

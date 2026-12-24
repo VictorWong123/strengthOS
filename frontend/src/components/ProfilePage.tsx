@@ -1,23 +1,17 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { House, LogOut, Trash2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { Field, IconButton, Input, MobileHeader, Pill, PrimaryButton, SecondaryButton, Select, SurfaceCard, Textarea } from './ui'
+import { Field, Input, MobileHeader, Pill, PrimaryButton, SecondaryButton, Select, SurfaceCard, Textarea, TextButton, type StatusMessage } from './ui'
 import { ConnectedAppsCard } from './ConnectedAppsCard'
 
 const PROFILE_COLUMNS = 'id, display_name, first_name, last_name, age, body_weight_lbs, height_inches, training_goal, training_experience, limitations'
 const apiUrl = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '')
 
-type StatusMessage = {
-  tone: 'warning' | 'danger' | 'success'
-  message: string
-}
-
 type ProfilePageProps = {
   session: Session | null
   banners: ReactNode
   onNavigate: (pathname: string) => void
-  onStatus: (status: StatusMessage) => void
+  onStatus: (status: StatusMessage | null) => void
 }
 
 type ProfileRow = {
@@ -123,7 +117,7 @@ export function ProfilePage({ session, banners, onNavigate, onStatus }: ProfileP
       return
     }
 
-    onStatus({ tone: 'success', message: 'Profile saved.' })
+    onStatus(null)
   }
 
   return (
@@ -131,9 +125,9 @@ export function ProfilePage({ session, banners, onNavigate, onStatus }: ProfileP
       <MobileHeader
         title={<h1 className="text-3xl font-bold tracking-tight">Profile</h1>}
         rightAction={
-          <IconButton className="bg-surface-card shadow-card" aria-label="Go home" onClick={() => onNavigate('/')}>
-            <House className="h-5 w-5" aria-hidden="true" />
-          </IconButton>
+          <TextButton className="bg-surface-card px-3 shadow-card" aria-label="Go home" onClick={() => onNavigate('/')}>
+            Home
+          </TextButton>
         }
       />
       {banners}
@@ -253,20 +247,14 @@ export function ProfilePage({ session, banners, onNavigate, onStatus }: ProfileP
       </SurfaceCard>
       <SurfaceCard>
         <SecondaryButton className="w-full" onClick={() => supabase.auth.signOut()}>
-          <LogOut className="h-4 w-4" aria-hidden="true" />
           Logout
         </SecondaryButton>
       </SurfaceCard>
       {session ? <ConnectedAppsCard key={session.user.id} session={session} onStatus={onStatus} /> : null}
       <SurfaceCard className="space-y-4 border border-accent-danger/20">
-        <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-danger text-accent-danger">
-            <Trash2 className="h-5 w-5" aria-hidden="true" />
-          </div>
-          <div className="min-w-0">
-            <h2 className="text-xl font-semibold text-accent-danger">Delete account</h2>
-            <p className="mt-1 text-sm text-text-secondary">This permanently removes your account and workout data.</p>
-          </div>
+        <div>
+          <h2 className="text-xl font-semibold text-accent-danger">Delete account</h2>
+          <p className="mt-1 text-sm text-text-secondary">This permanently removes your account and workout data.</p>
         </div>
         <div
           ref={deleteSliderRef}
@@ -292,12 +280,10 @@ export function ProfilePage({ session, banners, onNavigate, onStatus }: ProfileP
             {isDeleteConfirmed ? 'Release to confirm' : 'Drag to confirm'}
           </div>
           <div
-            className="absolute left-1 top-1 flex h-12 w-12 items-center justify-center rounded-[10px] bg-accent-danger text-white shadow-card transition-transform"
+            className="absolute left-1 top-1 h-12 w-12 cursor-grab rounded-[10px] bg-accent-danger shadow-card transition-transform"
             style={{ left: `calc(4px + ${deleteProgress * 100}% - ${deleteProgress * 56}px)` }}
             onPointerDown={startDeleteSliderDrag}
-          >
-            <Trash2 className="h-5 w-5" aria-hidden="true" />
-          </div>
+          />
         </div>
         <PrimaryButton
           className="w-full bg-accent-danger active:bg-red-800"

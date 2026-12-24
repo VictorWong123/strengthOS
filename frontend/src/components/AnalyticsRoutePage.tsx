@@ -1,4 +1,3 @@
-import { AlertTriangle } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { Exercise, Workout, WorkoutExercise, WorkoutSet } from '../lib/types'
 import { AnalyticsPage } from './AnalyticsPage'
@@ -34,7 +33,6 @@ export function AnalyticsRoutePage({
       {banners}
       {loadError && !isLoading ? (
         <ErrorState
-          icon={AlertTriangle}
           title="Unable to load analytics"
           description={loadError}
           action={<SecondaryButton onClick={onRetry}>Retry</SecondaryButton>}

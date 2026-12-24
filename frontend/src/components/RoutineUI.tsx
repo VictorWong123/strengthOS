@@ -1,23 +1,10 @@
-import {
-  ChevronDown,
-  ChevronUp,
-  ClipboardList,
-  Ellipsis,
-  GripVertical,
-  Pencil,
-  Copy,
-  Play,
-  ArrowUp,
-  ArrowDown,
-} from 'lucide-react'
-import type { ElementType, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import type { Exercise, Routine, RoutineExercise } from '../lib/types'
 import {
   EmptyState,
   Field,
   FixedBottomActions,
   DeleteTextButton,
-  IconButton,
   Input,
   LoadingSkeleton,
   PrimaryButton,
@@ -25,6 +12,7 @@ import {
   SectionHeader,
   SurfaceCard,
   Textarea,
+  TextButton,
   cn,
 } from './ui'
 
@@ -44,13 +32,6 @@ type RoutineGroupProps = {
   expanded: boolean
   onToggle: () => void
   children: ReactNode
-}
-
-type QuickActionProps = {
-  icon: ElementType
-  title: string
-  description: string
-  onClick: () => void
 }
 
 type RoutineEditorExercise = RoutineExercise & {
@@ -77,46 +58,20 @@ type RoutineEditorProps = {
   onExerciseFieldChange: (id: string, patch: Partial<Pick<RoutineEditorExercise, 'target_sets' | 'minReps' | 'maxReps' | 'targetRpe'>>) => void
 }
 
-export function RoutineSectionHeader({ title, onCreate }: { title: string; onCreate: () => void }) {
-  return (
-    <SectionHeader
-      title={title}
-      action={
-        <IconButton aria-label="Create routine" onClick={onCreate}>
-          <Pencil className="h-4 w-4" aria-hidden="true" />
-        </IconButton>
-      }
-    />
-  )
-}
-
-export function RoutineQuickAction({ icon: Icon, title, description, onClick }: QuickActionProps) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex min-h-[76px] w-full flex-col items-start justify-center rounded-card bg-surface-card shadow-card px-4 py-4 text-left transition active:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card"
-    >
-      <Icon className="mb-2 h-5 w-5 text-accent-blue" aria-hidden="true" />
-      <span className="text-base font-semibold">{title}</span>
-      <span className="mt-1 text-sm text-text-secondary">{description}</span>
-    </button>
-  )
-}
-
 export function RoutineGroup({ title, count, expanded, onToggle, children }: RoutineGroupProps) {
   return (
     <div className="space-y-4">
       <button
         type="button"
         onClick={onToggle}
+        aria-expanded={expanded}
         className="flex w-full items-center justify-between gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card"
       >
         <div>
           <h3 className="text-xl font-semibold">{title}</h3>
           <p className="text-sm text-text-secondary">{count} saved routines</p>
         </div>
-        {expanded ? <ChevronUp className="h-5 w-5 text-text-secondary" aria-hidden="true" /> : <ChevronDown className="h-5 w-5 text-text-secondary" aria-hidden="true" />}
+        <span className="text-sm font-medium text-accent-blue">{expanded ? 'Hide' : 'Show'}</span>
       </button>
       {expanded ? children : null}
     </div>
@@ -137,12 +92,11 @@ export function RoutineCard({ routine, summary, disabled = false, isReordering =
           <h4 className="truncate text-xl font-semibold">{routine.name}</h4>
           <p className="mt-2 line-clamp-2 text-sm text-text-secondary">{summary}</p>
         </button>
-        <IconButton data-routine-drag-ignore aria-label={`Open ${routine.name} options`} onClick={onOpenMenu}>
-          <Ellipsis className="h-5 w-5" aria-hidden="true" />
-        </IconButton>
+        <TextButton data-routine-drag-ignore aria-label={`Open ${routine.name} options`} onClick={onOpenMenu}>
+          Options
+        </TextButton>
       </div>
       <PrimaryButton data-routine-drag-ignore className="w-full" disabled={disabled} onClick={onStart}>
-        <Play className="h-4 w-4" aria-hidden="true" />
         Start Routine
       </PrimaryButton>
     </SurfaceCard>
@@ -158,7 +112,7 @@ export function RoutineCardSkeleton() {
           <LoadingSkeleton className="h-4 w-full" />
           <LoadingSkeleton className="h-4 w-2/3" />
         </div>
-        <LoadingSkeleton className="h-11 w-11 rounded-full" />
+        <LoadingSkeleton className="h-5 w-14 rounded-full" />
       </div>
       <LoadingSkeleton className="h-[52px] w-full rounded-button" />
     </SurfaceCard>
@@ -168,7 +122,6 @@ export function RoutineCardSkeleton() {
 export function RoutineEmptyState({ onCreate }: { onCreate: () => void }) {
   return (
     <EmptyState
-      icon={ClipboardList}
       title="No routines yet"
       description="Create a routine to start your workouts faster."
       action={<PrimaryButton onClick={onCreate}>Create Routine</PrimaryButton>}
@@ -187,8 +140,8 @@ export function RoutineActionList({
 }) {
   return (
     <div className="space-y-2">
-      <ActionButton icon={Pencil} label="Edit" onClick={onEdit} />
-      <ActionButton icon={Copy} label="Duplicate" onClick={onDuplicate} />
+      <ActionButton label="Edit" onClick={onEdit} />
+      <ActionButton label="Duplicate" onClick={onDuplicate} />
       <DeleteTextButton
         label="Delete"
         onClick={onDelete}
@@ -250,21 +203,10 @@ export function RoutineEditor({
           exercises.map((item, index) => (
             <SurfaceCard key={item.id} className="space-y-4">
               <div className="flex items-start gap-3">
-                <div className="mt-1 flex items-center gap-2 text-text-secondary">
-                  <GripVertical className="h-5 w-5" aria-hidden="true" />
-                  <span className="text-sm font-medium">{index + 1}</span>
-                </div>
+                <span className="mt-1 text-sm font-medium text-text-secondary">{index + 1}</span>
                 <div className="min-w-0 flex-1">
                   <h4 className="break-words text-lg font-semibold">{item.exercise?.name ?? 'Unknown exercise'}</h4>
                   <p className="mt-1 text-sm text-text-secondary">{item.exercise?.equipment ?? 'No equipment'}</p>
-                </div>
-                <div className="flex gap-2">
-                  <IconButton aria-label={`Move ${item.exercise?.name ?? 'exercise'} up`} onClick={() => onMoveExercise(item.id, -1)} disabled={index === 0}>
-                    <ArrowUp className="h-4 w-4" aria-hidden="true" />
-                  </IconButton>
-                  <IconButton aria-label={`Move ${item.exercise?.name ?? 'exercise'} down`} onClick={() => onMoveExercise(item.id, 1)} disabled={index === exercises.length - 1}>
-                    <ArrowDown className="h-4 w-4" aria-hidden="true" />
-                  </IconButton>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -291,12 +233,21 @@ export function RoutineEditor({
                   onChange={(value) => onExerciseFieldChange(item.id, { targetRpe: value })}
                 />
               </div>
-              <DeleteTextButton label="Remove exercise" onClick={() => onRemoveExercise(item.id)} />
+              <div className="flex flex-wrap items-center justify-between gap-x-2">
+                <div className="flex gap-1">
+                  <TextButton aria-label={`Move up ${item.exercise?.name ?? 'exercise'}`} onClick={() => onMoveExercise(item.id, -1)} disabled={index === 0}>
+                    Move up
+                  </TextButton>
+                  <TextButton aria-label={`Move down ${item.exercise?.name ?? 'exercise'}`} onClick={() => onMoveExercise(item.id, 1)} disabled={index === exercises.length - 1}>
+                    Move down
+                  </TextButton>
+                </div>
+                <DeleteTextButton aria-label={`Remove exercise ${item.exercise?.name ?? ''}`} onClick={() => onRemoveExercise(item.id)}>Remove</DeleteTextButton>
+              </div>
             </SurfaceCard>
           ))
         ) : (
           <EmptyState
-            icon={ClipboardList}
             title="No exercises yet"
             description="Add at least one exercise before saving this routine."
             action={<PrimaryButton onClick={onAddExercise}>Add Exercise</PrimaryButton>}
@@ -317,13 +268,11 @@ export function RoutineEditor({
 }
 
 function ActionButton({
-  icon: Icon,
   label,
   onClick,
   disabled = false,
   tone = 'default',
 }: {
-  icon: ElementType
   label: string
   onClick: () => void
   disabled?: boolean
@@ -339,7 +288,6 @@ function ActionButton({
       disabled={disabled}
       onClick={onClick}
     >
-      <Icon className="h-4 w-4" aria-hidden="true" />
       <span>{label}</span>
     </button>
   )

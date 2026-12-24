@@ -1,5 +1,4 @@
 import { memo, useEffect, useState } from 'react'
-import { Check } from 'lucide-react'
 import type { WorkoutSet } from '../../lib/types'
 import { Input, cn } from '../ui'
 import { SwipeToDeleteSet } from './SwipeToDeleteSet'
@@ -98,14 +97,21 @@ export const SetRow = memo(function SetRow({
         type="button"
         className="touch-target grid place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-blue"
         onClick={toggleCompleted}
-        aria-label={set.is_completed ? 'Mark set incomplete' : 'Mark set complete'}
-        aria-pressed={set.is_completed}
+        role="switch"
+        aria-label={`Set ${displayOrder} complete`}
+        aria-checked={set.is_completed}
       >
-        <span className={cn(
-          'grid h-7 w-7 place-items-center rounded-full transition',
-          set.is_completed ? 'bg-accent-blue text-white' : 'bg-surface-input ring-1 ring-inset ring-text-muted/50',
-        )}>
-          {set.is_completed ? <Check className="h-4 w-4" aria-hidden="true" /> : null}
+        <span
+          aria-hidden="true"
+          className={cn(
+            'flex h-6 w-10 items-center rounded-full p-0.5 motion-safe:transition-colors',
+            set.is_completed ? 'bg-accent-blue' : 'bg-surface-elevated ring-1 ring-inset ring-text-muted/50',
+          )}
+        >
+          <span className={cn(
+            'h-5 w-5 rounded-full bg-surface-card shadow-sm motion-safe:transition-transform',
+            set.is_completed && 'translate-x-4',
+          )} />
         </span>
       </button>
     </SwipeToDeleteSet>

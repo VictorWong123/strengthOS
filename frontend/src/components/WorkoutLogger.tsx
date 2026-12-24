@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Dumbbell, Plus } from 'lucide-react'
 import type { Exercise, ExerciseRecord, Workout, WorkoutExercise, WorkoutSet } from '../lib/types'
 import {
   ConfirmDialog,
@@ -135,7 +134,6 @@ export function WorkoutLogger({
   if (!workout) {
     return (
       <EmptyState
-        icon={Dumbbell}
         title="No active workout"
         description="Start an empty workout or begin one from a saved routine."
         action={<PrimaryButton onClick={onCreateWorkout}>Start Empty Workout</PrimaryButton>}
@@ -210,7 +208,6 @@ export function WorkoutLogger({
           ))
         ) : (
           <EmptyState
-            icon={Plus}
             title="Add your first exercise"
             description="Use the exercise library to build the workout."
             action={<PrimaryButton onClick={onOpenExercisePicker}>Browse Exercises</PrimaryButton>}
@@ -220,7 +217,6 @@ export function WorkoutLogger({
 
       <FixedBottomActions className="flex-col gap-2 [@media(max-height:680px)]:flex-row">
         <SecondaryButton className="min-h-11 flex-1 bg-surface-card px-2 py-2 shadow-card" onClick={onOpenExercisePicker}>
-          <Plus className="hidden h-4 w-4 min-[360px]:block" aria-hidden="true" />
           Add Exercise
         </SecondaryButton>
         <PrimaryButton className="min-h-12 flex-1 px-2" onClick={() => setIsFinishSheetOpen(true)}>

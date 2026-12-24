@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { X } from 'lucide-react'
+import { TextButton } from '../ui'
 import { formatRestDuration } from './formatters'
 
 export function RestTimer({ endAt, onClear }: { endAt: number; onClear: () => void }) {
@@ -24,9 +24,7 @@ export function RestTimer({ endAt, onClear }: { endAt: number; onClear: () => vo
         <div className="font-semibold text-accent-done">Rest timer running</div>
         <div className="text-text-secondary">{formatRestDuration(seconds)} remaining</div>
       </div>
-      <button type="button" onClick={onClear} className="text-text-secondary">
-        <X className="h-4 w-4" aria-hidden="true" />
-      </button>
+      <TextButton onClick={onClear} className="text-accent-done">End rest</TextButton>
     </div>
   )
 }
