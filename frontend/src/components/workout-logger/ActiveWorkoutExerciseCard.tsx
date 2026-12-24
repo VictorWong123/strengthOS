@@ -33,8 +33,8 @@ export function ActiveWorkoutExerciseCard({
   const effectiveRestSeconds = restSecondsOverride ?? workoutRestSeconds
 
   return (
-    <SurfaceCard className="space-y-4">
-      <div className="flex items-start justify-between gap-3">
+    <SurfaceCard className="px-2 py-3 sm:p-4">
+      <div className="mb-3 flex items-center justify-between gap-2 border-b border-app-border px-1 pb-3">
         {exercise ? (
           <ExerciseSummary
             className="min-w-0 flex-1"
@@ -48,18 +48,18 @@ export function ActiveWorkoutExerciseCard({
             <p className="mt-1 text-sm text-text-secondary">No equipment</p>
           </div>
         )}
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 flex-col items-center min-[360px]:flex-row">
           <TimerIconButton
             label={`Set rest for ${exercise?.name ?? 'exercise'} (${formatRestDuration(effectiveRestSeconds)})`}
             onClick={onChangeRestSeconds}
           />
-          <IconButton aria-label={`Add set to ${exercise?.name ?? 'exercise'}`} onClick={onAddSet}>
+          <IconButton className="bg-surface-blue text-accent-blue" aria-label={`Add set to ${exercise?.name ?? 'exercise'}`} onClick={onAddSet}>
             <Plus className="h-4 w-4" aria-hidden="true" />
           </IconButton>
         </div>
       </div>
 
-      <div className="grid grid-cols-[2rem_minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,1fr)_2.5rem] gap-2 px-1 text-[11px] font-medium uppercase tracking-wide text-text-muted">
+      <div className="workout-set-grid mb-2 text-[11px] font-medium uppercase tracking-wide text-text-muted">
         <span>Set</span>
         <span>Previous</span>
         <span>Weight</span>
@@ -67,7 +67,7 @@ export function ActiveWorkoutExerciseCard({
         <span>Done</span>
       </div>
 
-      <div className="space-y-2">
+      <div className="space-y-1">
         {sets.map((set, index) => (
           <SetRow
             key={set.id}
@@ -81,8 +81,9 @@ export function ActiveWorkoutExerciseCard({
         ))}
       </div>
 
-      <div className="flex">
-        <SecondaryButton className="flex-1" onClick={onAddSet}>
+      <div className="mt-3 flex px-1">
+        <SecondaryButton className="min-h-11 flex-1 py-2 text-accent-blue" onClick={onAddSet}>
+          <Plus className="h-4 w-4" aria-hidden="true" />
           Add Set
         </SecondaryButton>
       </div>

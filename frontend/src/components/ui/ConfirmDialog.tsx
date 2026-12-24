@@ -19,7 +19,7 @@ export function ConfirmDialog({ open, onClose, title, description, children, foo
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/72 p-4" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-overlay p-4" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       <div
         ref={containerRef}
         role="alertdialog"
@@ -27,7 +27,7 @@ export function ConfirmDialog({ open, onClose, title, description, children, foo
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
-        className="w-full max-w-sm rounded-modal border border-white/10 bg-surface-card p-5 shadow-panel outline-none"
+        className="w-full max-w-sm rounded-modal border border-app-border bg-surface-card p-5 shadow-panel outline-none"
       >
         <h3 id={titleId} className="text-lg font-semibold">
           {title}

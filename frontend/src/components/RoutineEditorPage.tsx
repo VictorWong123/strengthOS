@@ -52,11 +52,11 @@ export function RoutineEditorPage({
   onExerciseFieldChange,
 }: RoutineEditorPageProps) {
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <MobileHeader
         title={<h1 className="text-3xl font-bold tracking-tight">{mode === 'new' ? 'New Routine' : 'Edit Routine'}</h1>}
         leftAction={
-          <button type="button" onClick={onBack} className="text-sm font-medium text-text-secondary">
+          <button type="button" onClick={onBack} className="touch-target rounded-full bg-surface-card px-3 text-sm font-medium text-accent-blue shadow-card">
             Back
           </button>
         }

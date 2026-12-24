@@ -114,10 +114,10 @@ export function AuthView() {
       <form className="w-full max-w-md" onSubmit={submit}>
         <Card className="space-y-5">
           <div className="flex items-center gap-3">
-            <div className="rounded-lg bg-accent-blue p-2"><Dumbbell className="h-5 w-5" aria-hidden="true" /></div>
+            <div className="rounded-lg bg-accent-blue p-2 text-white"><Dumbbell className="h-5 w-5" aria-hidden="true" /></div>
             <div>
               <h1 className="text-xl font-semibold">strengthOS</h1>
-              <p className="text-sm text-gray-400">{mode === 'forgot-password' ? 'Reset your password.' : 'Track training without subscription bloat.'}</p>
+              <p className="text-sm text-text-secondary">{mode === 'forgot-password' ? 'Reset your password.' : 'Track training without subscription bloat.'}</p>
             </div>
           </div>
           <Input aria-label="Email" autoComplete="email" type="email" placeholder="Email" required value={email} onChange={(event) => setEmail(event.target.value)} />
@@ -129,11 +129,11 @@ export function AuthView() {
           </Button>
           {mode !== 'forgot-password' ? (
             <>
-              <div className="flex items-center gap-3 text-xs uppercase tracking-wide text-text-muted"><span className="h-px flex-1 bg-white/10" />or<span className="h-px flex-1 bg-white/10" /></div>
+              <div className="flex items-center gap-3 text-xs uppercase tracking-wide text-text-muted"><span className="h-px flex-1 bg-surface-elevated" />or<span className="h-px flex-1 bg-surface-elevated" /></div>
               <SecondaryButton className="w-full" disabled={isSubmitting} onClick={() => void continueWithGoogle()}>Continue with Google</SecondaryButton>
             </>
           ) : null}
-          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm text-gray-400">
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm text-text-secondary">
             {mode === 'sign-in' ? (
               <>
                 <button className="font-medium text-accent-blue hover:underline" type="button" onClick={() => changeMode('forgot-password')}>Forgot password?</button>
@@ -143,7 +143,7 @@ export function AuthView() {
               <button className="font-medium text-accent-blue hover:underline" type="button" onClick={() => changeMode('sign-in')}>Back to sign in</button>
             )}
           </div>
-          {message ? <p role="status" className="text-sm text-gray-400">{message}</p> : null}
+          {message ? <p role="status" className="text-sm text-text-secondary">{message}</p> : null}
         </Card>
       </form>
     </main>

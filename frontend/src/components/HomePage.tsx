@@ -39,23 +39,23 @@ export function HomePage({
   const selectedWorkoutDetails = useWorkoutDetails(selectedWorkout, workoutExercises, sets, exerciseById)
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-4">
       <MobileHeader
         title={<h1 className="text-4xl font-bold tracking-tight">Home</h1>}
         rightAction={
-          <IconButton aria-label="Open profile" onClick={onOpenProfile}>
+          <IconButton className="bg-surface-card shadow-card" aria-label="Open profile" onClick={onOpenProfile}>
             <UserRound className="h-5 w-5" aria-hidden="true" />
           </IconButton>
         }
       />
       {banners}
-      <SurfaceCard>
-        <h2 className="text-xl font-semibold">Weekly Summary</h2>
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          <MetricCard label="Workouts" value={String(weeklySummary.workoutCount)} />
+      <SurfaceCard className="overflow-hidden p-0">
+        <h2 className="px-4 pt-4 text-xl font-semibold">Weekly Summary</h2>
+        <div className="mt-3 grid grid-cols-2 gap-px border-t border-app-border bg-app-border [&>div]:rounded-none [&>div]:bg-surface-card [&>div]:px-4">
+          <MetricCard label="Workouts" value={String(weeklySummary.workoutCount)} valueClassName="text-accent-blue" />
           <MetricCard label="Pounds Lifted" value={formatNumber(weeklySummary.poundsLifted)} />
           <MetricCard label="Exercises" value={String(weeklySummary.exercisesCompleted)} />
-          <MetricCard label="Biggest PR" value={weeklySummary.biggestPrExercise} />
+          <MetricCard label="Biggest PR" value={weeklySummary.biggestPrExercise} valueClassName="line-clamp-2" />
         </div>
       </SurfaceCard>
 
@@ -63,7 +63,7 @@ export function HomePage({
         <div className="p-4">
           <h2 className="text-xl font-semibold">Recent Workouts</h2>
           {recentWorkouts.length ? (
-            <div className="mt-3 divide-y divide-white/10">
+            <div className="mt-3 divide-y divide-app-border">
               {recentWorkouts.map((workout) => (
                 <RecentWorkoutRow
                   key={workout.id}
@@ -118,7 +118,7 @@ function RecentWorkoutRow({
     >
       <div className="min-w-0 flex-1">
         <p className="truncate text-base font-semibold">{workout.name || 'Workout'}</p>
-        <div className="mt-2 flex flex-wrap gap-2 text-sm text-text-secondary">
+        <div className="mt-1 flex flex-wrap gap-2 text-sm text-text-secondary">
           <span className="inline-flex items-center gap-1">
             <CalendarDays className="h-4 w-4" aria-hidden="true" />
             {formatWorkoutDate(workout)}
@@ -128,7 +128,7 @@ function RecentWorkoutRow({
             {details.length} exercises
           </span>
         </div>
-        <p className="mt-2 line-clamp-2 text-sm text-text-secondary">{summarizeWorkout(details)}</p>
+        <p className="mt-1 line-clamp-2 text-sm text-text-secondary">{summarizeWorkout(details)}</p>
       </div>
       <ChevronRight className="mt-1 h-5 w-5 shrink-0 text-text-muted" aria-hidden="true" />
     </button>
@@ -171,7 +171,7 @@ function WorkoutDetails({ details }: { details: WorkoutDetail[] }) {
       </div>
       <div className="space-y-3">
         {details.map((detail, index) => (
-          <div key={`${detail.exercise?.id ?? 'unknown'}-${index}`} className="rounded-card border border-white/10 bg-surface-input p-3">
+          <div key={`${detail.exercise?.id ?? 'unknown'}-${index}`} className="rounded-card border border-app-border bg-surface-input p-3">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <h3 className="truncate font-semibold">{detail.exercise?.name ?? 'Unknown exercise'}</h3>

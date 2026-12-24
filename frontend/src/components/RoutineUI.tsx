@@ -95,7 +95,7 @@ export function RoutineQuickAction({ icon: Icon, title, description, onClick }: 
     <button
       type="button"
       onClick={onClick}
-      className="flex min-h-[76px] w-full flex-col items-start justify-center rounded-card border border-white/10 bg-surface-card px-4 py-4 text-left transition active:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+      className="flex min-h-[76px] w-full flex-col items-start justify-center rounded-card bg-surface-card shadow-card px-4 py-4 text-left transition active:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card"
     >
       <Icon className="mb-2 h-5 w-5 text-accent-blue" aria-hidden="true" />
       <span className="text-base font-semibold">{title}</span>
@@ -110,7 +110,7 @@ export function RoutineGroup({ title, count, expanded, onToggle, children }: Rou
       <button
         type="button"
         onClick={onToggle}
-        className="flex w-full items-center justify-between gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+        className="flex w-full items-center justify-between gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card"
       >
         <div>
           <h3 className="text-xl font-semibold">{title}</h3>
@@ -192,7 +192,7 @@ export function RoutineActionList({
       <DeleteTextButton
         label="Delete"
         onClick={onDelete}
-        className="touch-target flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-surface-input px-4 py-3 text-left text-base font-medium active:bg-surface-elevated"
+        className="touch-target flex w-full items-center gap-3 rounded-2xl border border-app-border bg-surface-input px-4 py-3 text-left text-base font-medium active:bg-surface-elevated"
       />
     </div>
   )
@@ -215,7 +215,7 @@ export function RoutineEditor({
   onExerciseFieldChange,
 }: RoutineEditorProps) {
   return (
-    <div className="space-y-5 pb-36">
+    <div className="space-y-5 pb-20">
       <SectionHeader
         title={title}
         subtitle="Routine name and at least one exercise are required."
@@ -241,7 +241,7 @@ export function RoutineEditor({
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-3">
           <h3 className="text-xl font-semibold">Exercises</h3>
-          <SecondaryButton className="px-3" onClick={onAddExercise}>
+          <SecondaryButton className="bg-surface-card px-3 text-accent-blue shadow-card" onClick={onAddExercise}>
             Add Exercise
           </SecondaryButton>
         </div>
@@ -255,7 +255,7 @@ export function RoutineEditor({
                   <span className="text-sm font-medium">{index + 1}</span>
                 </div>
                 <div className="min-w-0 flex-1">
-                  <h4 className="truncate text-lg font-semibold">{item.exercise?.name ?? 'Unknown exercise'}</h4>
+                  <h4 className="break-words text-lg font-semibold">{item.exercise?.name ?? 'Unknown exercise'}</h4>
                   <p className="mt-1 text-sm text-text-secondary">{item.exercise?.equipment ?? 'No equipment'}</p>
                 </div>
                 <div className="flex gap-2">
@@ -305,7 +305,7 @@ export function RoutineEditor({
       </div>
 
       <FixedBottomActions>
-        <SecondaryButton className="flex-1" onClick={onCancel}>
+        <SecondaryButton className="flex-1 bg-surface-card shadow-card" onClick={onCancel}>
           Cancel
         </SecondaryButton>
         <PrimaryButton className="flex-1" disabled={isSaving} onClick={onSave}>
@@ -333,7 +333,7 @@ function ActionButton({
     <button
       type="button"
       className={cn(
-        'touch-target flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-surface-input px-4 py-3 text-left text-base font-medium text-text-primary transition active:bg-surface-elevated disabled:pointer-events-none disabled:opacity-40',
+        'touch-target flex w-full items-center gap-3 rounded-2xl border border-app-border bg-surface-input px-4 py-3 text-left text-base font-medium text-text-primary transition active:bg-surface-elevated disabled:pointer-events-none disabled:opacity-40',
         tone === 'danger' && 'text-accent-danger',
       )}
       disabled={disabled}

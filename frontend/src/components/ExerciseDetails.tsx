@@ -21,12 +21,12 @@ export function ExerciseDetails({ exercise, sets, open = true, onClose, action }
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-overlay p-4 pt-[max(1rem,env(safe-area-inset-top))]" role="dialog" aria-modal="true">
-      <SurfaceCard className="mx-auto max-w-app space-y-5">
+      <SurfaceCard className="mx-auto max-w-app space-y-5 shadow-panel">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 className="text-2xl font-semibold">{exercise.name}</h2>
             <div className="mt-2 flex flex-wrap gap-2">
-              <Badge className="bg-blue-500/15 text-blue-200">{exercise.equipment ?? 'No equipment'}</Badge>
+              <Badge className="bg-surface-blue text-accent-blue">{exercise.equipment ?? 'No equipment'}</Badge>
               {exercise.primary_muscle ? <Badge>{exercise.primary_muscle}</Badge> : null}
               {exercise.secondary_muscles.map((muscle) => (
                 <Badge key={muscle}>{muscle}</Badge>
@@ -37,29 +37,29 @@ export function ExerciseDetails({ exercise, sets, open = true, onClose, action }
             <X className="h-5 w-5" aria-hidden="true" />
           </IconButton>
         </div>
-        <div className="overflow-hidden rounded-card border border-app-border bg-surface-elevated">
+        <div className="overflow-hidden rounded-card border border-app-border bg-surface-input">
           <ExerciseMedia
             src={[exercise.animation_url, exercise.image_url].filter(Boolean) as string[]}
             alt={`${exercise.name} demonstration`}
             controls
             className="max-h-96 w-full object-contain"
-            videoClassName="max-h-96 w-full bg-black object-contain"
-            fallback={<div className="flex h-48 items-center justify-center text-sm text-zinc-500">No provider media available.</div>}
+            videoClassName="max-h-96 w-full bg-surface-card object-contain"
+            fallback={<div className="flex h-48 items-center justify-center text-sm text-text-muted">No provider media available.</div>}
           />
         </div>
         <div>
           <h3 className="font-semibold">Instructions</h3>
           {exercise.instructions.length ? (
-            <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm text-zinc-300">
+            <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm text-text-secondary">
               {exercise.instructions.map((step, index) => (
                 <li key={`${exercise.id}-${index}`}>{step}</li>
               ))}
             </ol>
           ) : (
-            <p className="mt-2 text-sm text-zinc-500">No instructions are available for this exercise.</p>
+            <p className="mt-2 text-sm text-text-muted">No instructions are available for this exercise.</p>
           )}
         </div>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-[1fr_1.4fr_1fr] gap-2 sm:grid-cols-3">
           <Metric label="Sets" value={String(sets.length)} />
           <Metric label="Best" value={bestSet ? `${bestSet.weight} x ${bestSet.reps}` : '-'} />
           <Metric label="1RM" value={bestE1rm ? `${bestE1rm}` : '-'} />
@@ -72,9 +72,9 @@ export function ExerciseDetails({ exercise, sets, open = true, onClose, action }
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-button bg-surface-elevated p-3">
-      <div className="text-xs uppercase text-zinc-500">{label}</div>
-      <div className="mt-1 truncate text-base font-semibold">{value}</div>
+    <div className="min-w-0 rounded-button bg-surface-input px-2 py-3 min-[375px]:px-3">
+      <div className="text-xs uppercase text-text-muted">{label}</div>
+      <div className="mt-1 break-words text-base font-semibold">{value}</div>
     </div>
   )
 }

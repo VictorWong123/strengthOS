@@ -26,7 +26,7 @@ export function AnalyticsRoutePage({
   onRetry,
 }: AnalyticsRoutePageProps) {
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <MobileHeader
         title={<h1 className="text-3xl font-bold tracking-tight">Analytics</h1>}
         subtitle="Workout frequency and exercise progression."

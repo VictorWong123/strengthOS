@@ -53,23 +53,23 @@ export function WorkoutHeatmap({ dates }: { dates: string[] }) {
           ref={scroller}
           role="radiogroup"
           aria-label="Workout date"
-          className="flex gap-4 overflow-x-auto pb-1"
+          className="flex min-w-0 flex-1 overflow-x-auto pb-1"
           onScroll={({ currentTarget }) => {
             setAtStart(currentTarget.scrollLeft <= 1)
             setAtEnd(currentTarget.scrollLeft + currentTarget.clientWidth >= currentTarget.scrollWidth - 1)
           }}
         >
           {months.map((month) => (
-            <div key={month.label} className="shrink-0">
-              <h3 className="sticky left-0 h-6 w-fit whitespace-nowrap font-medium">{month.label}</h3>
-              <div className="grid grid-flow-col auto-cols-[24px] grid-rows-7">
+            <div key={month.label} className="w-1/2 shrink-0 px-1 min-[512px]:w-1/3 sm:w-1/4 md:w-1/5">
+              <h3 className="sticky left-0 h-6 w-fit whitespace-nowrap pl-1 font-medium">{month.label}</h3>
+              <div className="grid grid-flow-col auto-cols-fr grid-cols-5 grid-rows-7">
                 {month.days.map((day, index) => {
                   const description = describeDay(day)
                   return (
                     <label
                       key={day.key}
                       style={index === 0 ? { gridRowStart: month.startRow } : undefined}
-                      className="relative grid h-6 w-6 cursor-pointer place-items-center"
+                      className="relative grid h-6 cursor-pointer place-items-center"
                       title={description}
                       onPointerEnter={(event) => {
                         if (event.pointerType === 'mouse') setSelectedDay(day.key)
@@ -84,7 +84,7 @@ export function WorkoutHeatmap({ dates }: { dates: string[] }) {
                         className="peer sr-only"
                       />
                       <span className={cn(
-                        'h-4 w-4 rounded-[4px] peer-checked:ring-1 peer-checked:ring-white peer-checked:ring-offset-2 peer-checked:ring-offset-surface-card peer-focus-visible:ring-2',
+                        'h-3.5 w-3.5 rounded-[5px] peer-checked:ring-1 peer-checked:ring-accent-blue peer-checked:ring-offset-1 peer-checked:ring-offset-surface-card peer-focus-visible:ring-2 min-[375px]:h-4 min-[375px]:w-4',
                         heatmapColor(day.count),
                       )} />
                     </label>
@@ -105,9 +105,9 @@ function describeDay({ label, count }: { label: string; count: number }) {
 }
 
 function heatmapColor(count: number) {
-  if (count <= 0) return 'bg-white/10'
-  if (count === 1) return 'bg-emerald-600'
-  if (count === 2) return 'bg-emerald-500'
-  if (count === 3) return 'bg-emerald-400'
-  return 'bg-emerald-200'
+  if (count <= 0) return 'bg-surface-blue'
+  if (count === 1) return 'bg-accent-blue/75'
+  if (count === 2) return 'bg-accent-blue'
+  if (count === 3) return 'bg-accent-pressed'
+  return 'bg-blue-950'
 }

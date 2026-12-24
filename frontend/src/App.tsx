@@ -87,11 +87,6 @@ export function App() {
   const [recoveryError] = useState(() => authCallbackHasError())
 
   useEffect(() => {
-    document.documentElement.classList.add('dark')
-    return () => document.documentElement.classList.remove('dark')
-  }, [])
-
-  useEffect(() => {
     let mounted = true
     supabase.auth
       .getSession()
@@ -1029,6 +1024,7 @@ function SessionApp({ session }: { session: Session }) {
         open={pickerMode !== null}
         onClose={() => setPickerMode(null)}
         title={pickerMode === 'routine' ? 'Add Exercise to Routine' : 'Add Exercise'}
+        contentClassName="bg-surface-page md:px-6"
       >
         <ExercisePicker
           exercises={exercises}
@@ -1061,7 +1057,7 @@ function SessionApp({ session }: { session: Session }) {
         footer={
           <div className="grid grid-cols-2 gap-3">
             <SecondaryButton onClick={() => setRoutineToDelete(null)}>Cancel</SecondaryButton>
-            <PrimaryButton className="bg-accent-danger active:bg-red-600" onClick={() => void deleteRoutine()}>
+            <PrimaryButton className="bg-accent-danger active:bg-red-800" onClick={() => void deleteRoutine()}>
               Delete
             </PrimaryButton>
           </div>
@@ -1244,7 +1240,7 @@ function SessionApp({ session }: { session: Session }) {
 
   function renderBanners() {
     return (
-      <div className="space-y-3">
+      <div className="space-y-3 empty:hidden">
         {!isOnline ? (
           <DismissibleBanner tone="warning">
             You are offline. Existing workout data stays visible, but edits will fail until the connection returns.

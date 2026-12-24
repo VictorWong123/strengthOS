@@ -1,8 +1,10 @@
 import { memo, useEffect, useState } from 'react'
-import { CheckCircle2 } from 'lucide-react'
+import { Check } from 'lucide-react'
 import type { WorkoutSet } from '../../lib/types'
-import { DeleteTextButton, cn } from '../ui'
+import { DeleteIconButton, Input, cn } from '../ui'
 import { formatPreviousSet } from './formatters'
+
+const setInputClass = 'min-h-11 min-w-0 rounded-lg bg-surface-input/60 px-0 py-2 text-center focus:bg-surface-card'
 
 export const SetRow = memo(function SetRow({
   set,
@@ -56,11 +58,11 @@ export const SetRow = memo(function SetRow({
   }
 
   return (
-    <div className={cn('grid grid-cols-[2rem_minmax(0,1.25fr)_minmax(0,1fr)_minmax(0,1fr)_2.5rem] gap-2 rounded-2xl p-2', set.is_completed ? 'bg-surface-success ring-1 ring-accent-done/25' : 'bg-surface-input')}>
-      <div className="flex items-center justify-center text-sm text-text-secondary">{displayOrder}</div>
+    <div className="workout-set-grid">
+      <div className="rounded-md bg-surface-input py-0.5 text-sm text-text-secondary">{displayOrder}</div>
       <button
         type="button"
-        className="min-w-0 rounded-xl bg-surface-card px-2 text-left text-xs text-text-secondary"
+        className="min-h-11 min-w-0 rounded-lg text-xs text-text-secondary active:bg-surface-blue focus-visible:outline-accent-blue"
         onClick={() => {
           if (!previousSet) return
           if (previousSet.weight !== null) {
@@ -75,17 +77,17 @@ export const SetRow = memo(function SetRow({
       >
         {previousSet ? formatPreviousSet(previousSet) : '--'}
       </button>
-      <input
+      <Input
         inputMode="decimal"
-        className="w-full rounded-xl border border-white/10 bg-surface-card px-2 py-3 text-base text-text-primary placeholder:text-text-muted focus:border-accent-blue focus:outline-none focus:ring-2 focus:ring-accent-blue/25"
+        className={setInputClass}
         value={weightDraft}
         placeholder="0"
         onChange={(event) => setWeightDraft(event.target.value)}
         onBlur={() => commitNumber('weight', weightDraft)}
       />
-      <input
+      <Input
         inputMode="numeric"
-        className="w-full rounded-xl border border-white/10 bg-surface-card px-2 py-3 text-base text-text-primary placeholder:text-text-muted focus:border-accent-blue focus:outline-none focus:ring-2 focus:ring-accent-blue/25"
+        className={setInputClass}
         value={repsDraft}
         placeholder="0"
         onChange={(event) => setRepsDraft(event.target.value)}
@@ -93,17 +95,19 @@ export const SetRow = memo(function SetRow({
       />
       <button
         type="button"
-        className={cn(
-          'touch-target rounded-xl bg-surface-card transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue',
-          set.is_completed ? 'text-accent-done' : 'text-text-muted',
-        )}
+        className="touch-target grid place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue"
         onClick={toggleCompleted}
         aria-label={set.is_completed ? 'Mark set incomplete' : 'Mark set complete'}
         aria-pressed={set.is_completed}
       >
-        <CheckCircle2 className={cn('mx-auto h-5 w-5', !set.is_completed && 'opacity-45')} aria-hidden="true" />
+        <span className={cn(
+          'grid h-7 w-7 place-items-center rounded-full transition',
+          set.is_completed ? 'bg-accent-blue text-white' : 'bg-surface-input ring-1 ring-inset ring-text-muted/50',
+        )}>
+          {set.is_completed ? <Check className="h-4 w-4" aria-hidden="true" /> : null}
+        </span>
       </button>
-      <DeleteTextButton className="touch-target col-span-full justify-end text-text-secondary" label="Delete set" onClick={() => onDeleteSet(set)} />
+      <DeleteIconButton className="bg-transparent text-text-muted hover:bg-surface-danger hover:text-accent-danger" label="Delete set" onClick={() => onDeleteSet(set)} />
     </div>
   )
 })

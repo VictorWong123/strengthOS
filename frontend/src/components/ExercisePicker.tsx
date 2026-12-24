@@ -79,10 +79,10 @@ export function ExercisePicker({
 
   return (
     <section className="space-y-4">
-      <div className={cn('sticky z-20 -mx-4 bg-black/95 px-4 py-3 backdrop-blur md:-mx-6 md:px-6', stickyTopClassName)}>
+      <div className={cn('sticky z-20 -mx-4 bg-surface-page/95 px-4 py-3 backdrop-blur md:-mx-6 md:px-6', stickyTopClassName)}>
         <label className="relative block">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-500" aria-hidden="true" />
-          <Input className="pl-10" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search exercises" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-text-muted" aria-hidden="true" />
+          <Input className="rounded-full bg-surface-card pl-10 shadow-card" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search exercises" />
         </label>
         <div className="scrollbar-hidden mt-3 flex gap-2 overflow-x-auto">
           <FilterSelect label="Muscle" value={filters.primary_muscle} options={options.primary_muscle} onChange={(value) => setFilters((current) => ({ ...current, primary_muscle: value }))} />
@@ -131,7 +131,7 @@ function FilterSelect({
 }) {
   return (
     <select
-      className={cn('min-h-11 shrink-0 rounded-full border border-app-border bg-surface-card px-3 text-sm text-white')}
+      className={cn('min-h-11 shrink-0 rounded-full border border-app-border bg-surface-card px-3 text-sm text-text-primary')}
       aria-label={label}
       value={value}
       onChange={(event) => onChange(event.target.value)}
@@ -164,7 +164,7 @@ function ExerciseListItem({
         showThumbnail={false}
         onOpenDetails={onOpenDetails}
         action={
-          <IconButton aria-label={`${actionLabel} ${exercise.name}`} onClick={() => onSelect(exercise)}>
+          <IconButton className="bg-surface-blue text-accent-blue" aria-label={`${actionLabel} ${exercise.name}`} onClick={() => onSelect(exercise)}>
             <Plus className="h-5 w-5" aria-hidden="true" />
           </IconButton>
         }

@@ -1,4 +1,4 @@
-// Full-width clock setting row with a label and current duration.
+// Clock setting with a label and current duration.
 import { Clock3 } from 'lucide-react'
 import type { ButtonHTMLAttributes } from 'react'
 import { cn } from './utils'
@@ -13,13 +13,13 @@ export function TimerSettingButton({ label, value, className, type = 'button', .
     <button
       type={type}
       className={cn(
-        'flex min-h-[52px] w-full items-center justify-between gap-3 rounded-xl border border-white/10 bg-surface-input px-3 py-3 text-left transition active:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card',
+        'touch-target flex items-center justify-center gap-2 rounded-full bg-surface-card px-2 text-accent-blue shadow-card transition active:bg-surface-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue min-[360px]:px-3',
         className,
       )}
       {...props}
     >
       <span className="flex items-center gap-2 text-sm font-medium text-text-secondary">
-        <Clock3 className="h-4 w-4 text-accent-blue" aria-hidden="true" />
+        <Clock3 className="hidden h-4 w-4 text-accent-blue min-[400px]:block" aria-hidden="true" />
         {label}
       </span>
       <span className="font-semibold">{value}</span>

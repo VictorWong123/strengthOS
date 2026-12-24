@@ -117,14 +117,14 @@ export function AnalyticsPage({ exercises, workouts, workoutExercises, sets }: A
                 label="Best Volume"
                 value={bestVolume ? formatNumber(bestVolume.volume) : '0'}
                 detail={bestVolume?.label ?? 'No data'}
-                className="border border-white/10"
+                className="border border-app-border"
                 valueClassName="text-2xl"
               />
               <MetricCard
                 label="Max Weight"
                 value={bestMaxWeight ? formatWeight(bestMaxWeight.maxWeight) : '0 lb'}
                 detail={bestMaxWeight?.label ?? 'No data'}
-                className="border border-white/10"
+                className="border border-app-border"
                 valueClassName="text-2xl"
               />
             </div>
@@ -133,7 +133,7 @@ export function AnalyticsPage({ exercises, workouts, workoutExercises, sets }: A
             <MaxWeightProgressChart sessions={sessions} />
           </>
         ) : (
-          <div className="rounded-card border border-white/10 bg-surface-input p-6 text-center">
+          <div className="rounded-card border border-app-border bg-surface-input p-6 text-center">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-surface-card">
               <BarChart3 className="h-5 w-5 text-text-secondary" aria-hidden="true" />
             </div>

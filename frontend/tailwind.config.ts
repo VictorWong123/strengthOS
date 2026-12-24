@@ -1,45 +1,42 @@
 import type { Config } from 'tailwindcss'
 
 export default {
-  darkMode: 'class',
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
-        'app-border': '#343438',
-        overlay: 'rgba(0, 0, 0, 0.72)',
-        danger: '#ff453a',
-        'danger-surface': 'rgba(255, 69, 58, 0.14)',
-        warning: '#ffd60a',
-        'warning-surface': 'rgba(255, 214, 10, 0.16)',
+        'app-border': '#e5e7ed',
+        overlay: 'rgba(23, 29, 48, 0.32)',
         surface: {
-          page: '#000000',
-          card: '#1c1c1e',
-          input: '#242426',
-          elevated: '#2c2c2e',
-          pressed: '#343438',
-          success: 'rgba(48, 209, 88, 0.14)',
-          warning: 'rgba(255, 214, 10, 0.16)',
-          danger: 'rgba(255, 69, 58, 0.14)',
+          page: '#f6f7f9',
+          card: '#ffffff',
+          input: '#f2f4f8',
+          elevated: '#e9ecf3',
+          pressed: '#e0e5ef',
+          blue: '#edf2ff',
+          success: '#e9f8f0',
+          warning: '#fff6de',
+          danger: '#fff0ef',
         },
         accent: {
-          blue: '#0a84ff',
-          pressed: '#0071e3',
-          done: '#30d158',
-          warning: '#ffd60a',
-          danger: '#ff453a',
+          blue: '#244ff2',
+          pressed: '#193cc9',
+          done: '#08764f',
+          warning: '#975800',
+          danger: '#c52e34',
         },
         text: {
-          primary: '#ffffff',
-          secondary: '#98989d',
-          muted: '#636366',
+          primary: '#191c24',
+          secondary: '#545b6b',
+          muted: '#656d7d',
         },
       },
       fontFamily: {
         sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'sans-serif'],
       },
       boxShadow: {
-        panel: '0 24px 80px rgba(0, 0, 0, 0.42)',
+        card: '0 2px 8px rgba(25, 36, 65, 0.04)',
+        panel: '0 8px 32px rgba(25, 36, 65, 0.12), 0 2px 8px rgba(25, 36, 65, 0.04)',
       },
       borderRadius: {
         card: '18px',
@@ -51,6 +48,7 @@ export default {
         app: '760px',
       },
       spacing: {
+        nav: 'calc(76px + max(12px, env(safe-area-inset-bottom)))',
         safe: 'max(16px, env(safe-area-inset-top))',
         'safe-bottom': 'env(safe-area-inset-bottom)',
       },

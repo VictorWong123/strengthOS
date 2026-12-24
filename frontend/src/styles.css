@@ -4,7 +4,7 @@
 
 @layer base {
   :root {
-    color-scheme: dark;
+    color-scheme: light;
     font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
   }
 
@@ -13,7 +13,7 @@
   }
 
   html {
-    background: #000;
+    @apply bg-surface-page;
     min-height: 100%;
   }
 
@@ -51,13 +51,18 @@
   }
 
   ::selection {
-    background: rgba(10, 132, 255, 0.35);
+    @apply bg-accent-blue/20;
   }
 }
 
 @layer components {
   .touch-target {
     @apply min-h-11 min-w-11;
+  }
+
+  /* The set labels and editable rows share the same column widths. */
+  .workout-set-grid {
+    @apply grid grid-cols-[1.5rem_1.3fr_1.1fr_1fr_2.75rem_2.75rem] items-center gap-x-0.5 text-center min-[360px]:gap-x-1 sm:gap-x-3;
   }
 
   .scrollbar-hidden {

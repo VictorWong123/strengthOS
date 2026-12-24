@@ -58,7 +58,7 @@ export function FinishWorkoutSheet({
       }
     >
       <div className="space-y-4">
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-[1.4fr_0.8fr_1fr] gap-2 sm:grid-cols-3 sm:gap-3">
           <MetricCard label="Lifted" value={`${formatNumber(summary.totalVolume)} lb`} valueClassName="text-lg" />
           <MetricCard label="Sets" value={String(summary.completedSets)} valueClassName="text-lg" />
           <MetricCard label="Time" value={formatDuration(summary.durationSeconds)} valueClassName="text-lg" />

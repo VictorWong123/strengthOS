@@ -3,5 +3,5 @@ import type { HTMLAttributes } from 'react'
 import { cn } from './utils'
 
 export function SurfaceCard({ className, ...props }: HTMLAttributes<HTMLElement>) {
-  return <section className={cn('rounded-card border border-white/10 bg-surface-card p-4 shadow-panel', className)} {...props} />
+  return <section className={cn('rounded-card bg-surface-card shadow-card p-4', className)} {...props} />
 }

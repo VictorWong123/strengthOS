@@ -26,11 +26,11 @@ export function ExercisesPage({
   onOpenDetails,
 }: ExercisesPageProps) {
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <MobileHeader
         title={<h1 className="text-3xl font-bold tracking-tight">Exercises</h1>}
         leftAction={
-          <button type="button" onClick={onBack} className="text-sm font-medium text-text-secondary">
+          <button type="button" onClick={onBack} className="touch-target rounded-full bg-surface-card px-3 text-sm font-medium text-accent-blue shadow-card">
             Back
           </button>
         }
@@ -48,7 +48,7 @@ export function ExercisesPage({
           exercises={exercises}
           isLoading={isLoading}
           actionLabel="Add"
-          stickyTopClassName="top-[calc(96px+env(safe-area-inset-top))]"
+          stickyTopClassName="top-[calc(64px+env(safe-area-inset-top))]"
           onSelect={onSelect}
           onOpenDetails={onOpenDetails}
         />

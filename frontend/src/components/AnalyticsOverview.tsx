@@ -19,7 +19,7 @@ export function AnalyticsOverview({ periodDays, personalRecords, muscleGroups, o
     <section className="space-y-4" aria-labelledby="training-insights-heading">
       <div className="flex items-center justify-between gap-4">
         <h2 id="training-insights-heading" className="text-xl font-semibold">Training Insights</h2>
-        <Select value={periodDays ?? 'all'} onChange={handlePeriodChange} aria-label="Training insights period" className="w-auto py-2">
+        <Select value={periodDays ?? 'all'} onChange={handlePeriodChange} aria-label="Training insights period" className="min-h-11 w-auto rounded-full bg-surface-card py-2 shadow-card">
           <option value={7}>1 week</option>
           <option value={30}>1 month</option>
           <option value={90}>3 months</option>
@@ -77,7 +77,7 @@ function MuscleGroupBreakdown({ groups }: { groups: MuscleGroupVolume[] }) {
           {visibleGroups.map((group) => (
             <li key={group.muscle}>
               <div className="mb-1 flex justify-between gap-3 text-sm"><span>{group.muscle}</span><span className="text-text-secondary">{group.percentage}% of volume</span></div>
-              <div className="h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-accent-blue" style={{ width: `${group.percentage}%` }} /></div>
+              <div className="h-2 overflow-hidden rounded-full bg-surface-elevated"><div className="h-full rounded-full bg-accent-blue" style={{ width: `${group.percentage}%` }} /></div>
             </li>
           ))}
         </ul>

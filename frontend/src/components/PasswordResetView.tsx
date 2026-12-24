@@ -73,7 +73,7 @@ export function PasswordResetView({ recoverySession, isAuthLoading, recoveryErro
         <Card className="space-y-5">
           <input autoComplete="username" hidden readOnly type="email" value={recoverySession.user.email ?? ''} />
           <div className="flex items-center gap-3">
-            <div className="rounded-lg bg-accent-blue p-2"><KeyRound className="h-5 w-5" aria-hidden="true" /></div>
+            <div className="rounded-lg bg-accent-blue p-2 text-white"><KeyRound className="h-5 w-5" aria-hidden="true" /></div>
             <div>
               <h1 className="text-xl font-semibold">Choose a new password</h1>
               <p className="text-sm text-text-secondary">Use at least {MINIMUM_PASSWORD_LENGTH} characters.</p>

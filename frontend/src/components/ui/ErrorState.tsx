@@ -17,7 +17,7 @@ export function ErrorState({ icon, title, description, action, message, onRetry 
   const resolvedTitle = title ?? 'Something went wrong'
   const resolvedDescription = description ?? message ?? 'Try again.'
   return (
-    <SurfaceCard className="border-accent-danger/20 bg-surface-danger">
+    <SurfaceCard className="border border-accent-danger/20 bg-surface-danger">
       <div className="flex items-start gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent-danger/15">
           {renderStateIcon(icon, 'h-5 w-5 text-accent-danger')}

@@ -127,11 +127,11 @@ export function ProfilePage({ session, banners, onNavigate, onStatus }: ProfileP
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <MobileHeader
         title={<h1 className="text-3xl font-bold tracking-tight">Profile</h1>}
         rightAction={
-          <IconButton aria-label="Go home" onClick={() => onNavigate('/')}>
+          <IconButton className="bg-surface-card shadow-card" aria-label="Go home" onClick={() => onNavigate('/')}>
             <House className="h-5 w-5" aria-hidden="true" />
           </IconButton>
         }
@@ -258,13 +258,13 @@ export function ProfilePage({ session, banners, onNavigate, onStatus }: ProfileP
         </SecondaryButton>
       </SurfaceCard>
       {session ? <ConnectedAppsCard key={session.user.id} session={session} onStatus={onStatus} /> : null}
-      <SurfaceCard className="space-y-4 border-red-500/30">
+      <SurfaceCard className="space-y-4 border border-accent-danger/20">
         <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-500/10 text-red-300">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-danger text-accent-danger">
             <Trash2 className="h-5 w-5" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <h2 className="text-xl font-semibold text-red-100">Delete account</h2>
+            <h2 className="text-xl font-semibold text-accent-danger">Delete account</h2>
             <p className="mt-1 text-sm text-text-secondary">This permanently removes your account and workout data.</p>
           </div>
         </div>
@@ -276,7 +276,7 @@ export function ProfilePage({ session, banners, onNavigate, onStatus }: ProfileP
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(deleteProgress * 100)}
-          className="relative h-14 touch-none rounded-button border border-white/10 bg-black/30 p-1 outline-none focus-visible:ring-2 focus-visible:ring-red-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+          className="relative h-14 touch-none rounded-button border border-app-border bg-surface-input p-1 outline-none focus-visible:ring-2 focus-visible:ring-accent-danger focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card"
           onKeyDown={(event) => {
             if (event.key === 'Home') resetDeleteConfirmation()
             if (event.key === 'End') confirmDeleteSlider()
@@ -284,7 +284,7 @@ export function ProfilePage({ session, banners, onNavigate, onStatus }: ProfileP
         >
           <div className="absolute inset-1 overflow-hidden rounded-[10px]">
             <div
-              className="h-full bg-red-500/25"
+              className="h-full bg-accent-danger/10"
               style={{ width: `${Math.round(deleteProgress * 100)}%` }}
             />
           </div>
@@ -292,7 +292,7 @@ export function ProfilePage({ session, banners, onNavigate, onStatus }: ProfileP
             {isDeleteConfirmed ? 'Release to confirm' : 'Drag to confirm'}
           </div>
           <div
-            className="absolute left-1 top-1 flex h-12 w-12 items-center justify-center rounded-[10px] bg-red-500 text-white shadow-lg transition-transform"
+            className="absolute left-1 top-1 flex h-12 w-12 items-center justify-center rounded-[10px] bg-accent-danger text-white shadow-card transition-transform"
             style={{ left: `calc(4px + ${deleteProgress * 100}% - ${deleteProgress * 56}px)` }}
             onPointerDown={startDeleteSliderDrag}
           >
@@ -300,7 +300,7 @@ export function ProfilePage({ session, banners, onNavigate, onStatus }: ProfileP
           </div>
         </div>
         <PrimaryButton
-          className="w-full bg-accent-danger active:bg-red-600"
+          className="w-full bg-accent-danger active:bg-red-800"
           disabled={!isDeleteConfirmed || isDeleting}
           onClick={() => void deleteAccount()}
         >

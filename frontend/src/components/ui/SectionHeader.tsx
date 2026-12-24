@@ -10,7 +10,7 @@ type SectionHeaderProps = {
 
 export function SectionHeader({ title, count, subtitle, action }: SectionHeaderProps) {
   return (
-    <div className="flex items-end justify-between gap-3">
+    <div className="flex items-center justify-between gap-3">
       <div>
         <h2 className="text-2xl font-semibold tracking-tight">
           {title}

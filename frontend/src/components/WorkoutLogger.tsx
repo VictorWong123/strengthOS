@@ -7,6 +7,7 @@ import {
   Field,
   FixedBottomActions,
   Input,
+  LoadingSkeleton,
   PrimaryButton,
   SecondaryButton,
   SurfaceCard,
@@ -124,9 +125,9 @@ export function WorkoutLogger({
   if (!workout && isLoading) {
     return (
       <SurfaceCard className="space-y-4">
-        <div className="h-5 w-40 animate-pulse rounded-full bg-white/10" />
-        <div className="h-24 animate-pulse rounded-2xl bg-white/10" />
-        <div className="h-24 animate-pulse rounded-2xl bg-white/10" />
+        <LoadingSkeleton className="h-5 w-40 rounded-full" />
+        <LoadingSkeleton className="h-24" />
+        <LoadingSkeleton className="h-24" />
       </SurfaceCard>
     )
   }
@@ -143,18 +144,24 @@ export function WorkoutLogger({
   }
 
   return (
-    <div className="space-y-5 pb-36">
-      <header className="grid gap-4">
-        <div className="flex items-center justify-between gap-3">
+    <div className="flex flex-col gap-3 pb-28">
+      <header className="grid gap-3">
+        <div className="flex items-center justify-between gap-1">
           <WorkoutTimer startedAt={workout.started_at} />
-          <button type="button" onClick={() => setIsFinishSheetOpen(true)} className="text-sm font-medium text-accent-blue">
+          <TimerSettingButton
+            label="Default rest"
+            value={formatRestDuration(workoutRestSeconds)}
+            onClick={() => setRestTimerTarget({ kind: 'workout' })}
+          />
+          <button type="button" onClick={() => setIsFinishSheetOpen(true)} className="touch-target rounded-full bg-surface-card px-2 text-sm font-medium text-accent-blue shadow-card min-[360px]:px-4">
             Finish
           </button>
         </div>
         {restEndAt ? <RestTimer endAt={restEndAt} onClear={() => setRestEndAt(null)} /> : null}
-        <SurfaceCard className="space-y-4">
-          <Field label="Workout name">
+        <SurfaceCard className="divide-y divide-app-border px-4 py-0">
+          <Field label="Workout name" inline>
             <Input
+              className="min-h-11 min-w-0 bg-transparent px-1 py-2 text-right"
               value={nameDraft}
               onChange={(event) => setNameDraft(event.target.value)}
               onBlur={() => {
@@ -162,9 +169,10 @@ export function WorkoutLogger({
               }}
             />
           </Field>
-          <Field label="Notes">
+          <Field label="Notes" inline>
             <Textarea
-              className="min-h-[96px]"
+              rows={1}
+              className="min-h-11 min-w-0 resize-y bg-transparent px-1 py-2 text-right [field-sizing:content]"
               value={notesDraft}
               placeholder="Optional notes"
               onChange={(event) => setNotesDraft(event.target.value)}
@@ -173,11 +181,6 @@ export function WorkoutLogger({
               }}
             />
           </Field>
-          <TimerSettingButton
-            label="Default rest"
-            value={formatRestDuration(workoutRestSeconds)}
-            onClick={() => setRestTimerTarget({ kind: 'workout' })}
-          />
         </SurfaceCard>
       </header>
 
@@ -215,11 +218,12 @@ export function WorkoutLogger({
         )}
       </div>
 
-      <FixedBottomActions>
-        <SecondaryButton className="flex-1" onClick={onOpenExercisePicker}>
+      <FixedBottomActions className="flex-col gap-2 [@media(max-height:680px)]:flex-row">
+        <SecondaryButton className="min-h-11 flex-1 bg-surface-card px-2 py-2 shadow-card" onClick={onOpenExercisePicker}>
+          <Plus className="hidden h-4 w-4 min-[360px]:block" aria-hidden="true" />
           Add Exercise
         </SecondaryButton>
-        <PrimaryButton className="flex-1" onClick={() => setIsFinishSheetOpen(true)}>
+        <PrimaryButton className="min-h-12 flex-1 px-2" onClick={() => setIsFinishSheetOpen(true)}>
           Finish Workout
         </PrimaryButton>
       </FixedBottomActions>
@@ -246,7 +250,7 @@ export function WorkoutLogger({
             <SecondaryButton className="flex-1" onClick={() => setIsDiscardConfirmOpen(false)}>
               Keep Editing
             </SecondaryButton>
-            <PrimaryButton className="flex-1 bg-accent-danger active:bg-red-600" onClick={onDiscardWorkout}>
+            <PrimaryButton className="flex-1 bg-accent-danger active:bg-red-800" onClick={onDiscardWorkout}>
               Discard
             </PrimaryButton>
           </div>

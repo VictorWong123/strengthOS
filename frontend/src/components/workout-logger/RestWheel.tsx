@@ -22,7 +22,7 @@ export function RestWheel({
     <div>
       <span className="mb-2 block text-center text-xs font-semibold uppercase tracking-wide text-text-muted">{label}</span>
       <div
-        className="scrollable-touch scrollbar-hidden h-48 overflow-y-auto rounded-2xl border border-white/10 bg-surface-input p-2"
+        className="scrollable-touch scrollbar-hidden h-48 overflow-y-auto rounded-2xl border border-app-border bg-surface-input p-2"
         role="listbox"
         aria-label={label}
         aria-activedescendant={`${label}-${value}`}

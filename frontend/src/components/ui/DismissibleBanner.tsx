@@ -22,11 +22,11 @@ export function DismissibleBanner({ icon: Icon, tone = 'warning', children, onDi
   }[tone]
 
   return (
-    <div className={cn('flex items-start gap-3 rounded-card border border-white/10 px-4 py-3', toneClass)}>
-      {Icon ? <Icon className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" /> : null}
+    <div className={cn('flex items-center gap-3 rounded-card px-4 py-2', toneClass)}>
+      {Icon ? <Icon className="h-5 w-5 shrink-0" aria-hidden="true" /> : null}
       <div className="min-w-0 flex-1 text-sm">{children}</div>
       {onDismiss ? (
-        <IconButton aria-label="Dismiss message" className="h-9 w-9 border-0 bg-black/10" onClick={onDismiss}>
+        <IconButton aria-label="Dismiss message" className="bg-surface-card/70" onClick={onDismiss}>
           <X className="h-4 w-4" aria-hidden="true" />
         </IconButton>
       ) : null}

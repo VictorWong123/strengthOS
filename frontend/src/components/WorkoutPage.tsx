@@ -160,11 +160,11 @@ export function WorkoutPage({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <MobileHeader
         title={<h1 className="text-4xl font-bold tracking-tight">Workout</h1>}
         rightAction={
-          <IconButton aria-label="Workout settings" onClick={() => onNavigate('/profile')}>
+          <IconButton className="bg-surface-card shadow-card" aria-label="Workout settings" onClick={() => onNavigate('/profile')}>
             <Settings2 className="h-5 w-5" aria-hidden="true" />
           </IconButton>
         }
@@ -173,9 +173,9 @@ export function WorkoutPage({
       <button
         type="button"
         onClick={onStartEmptyWorkout}
-        className="flex min-h-[64px] w-full items-center justify-start gap-3 rounded-card border border-white/10 bg-surface-card px-4 py-4 text-left text-lg font-semibold transition active:bg-surface-elevated"
+        className="flex min-h-[64px] w-full items-center justify-start gap-3 rounded-card bg-surface-card shadow-card px-4 py-4 text-left text-lg font-semibold transition active:bg-surface-elevated"
       >
-        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-surface-input">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface-blue">
           <ClipboardPlus className="h-5 w-5 text-accent-blue" aria-hidden="true" />
         </div>
         <span>Start Empty Workout</span>
@@ -185,7 +185,7 @@ export function WorkoutPage({
         <SectionHeader
           title="Routines"
           action={
-            <IconButton aria-label="Create routine" onClick={() => onNavigate('/routines/new')}>
+            <IconButton className="bg-surface-card text-accent-blue shadow-card" aria-label="Create routine" onClick={() => onNavigate('/routines/new')}>
               <FolderPlus className="h-5 w-5" aria-hidden="true" />
             </IconButton>
           }

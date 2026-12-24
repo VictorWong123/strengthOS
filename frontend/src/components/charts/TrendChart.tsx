@@ -19,21 +19,21 @@ export function TrendChart({ title, unit, data, tone }: TrendChartProps) {
     return { ...point, x, y }
   })
   const path = points.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`).join(' ')
-  const stroke = tone === 'blue' ? '#0A84FF' : '#30D158'
+  const chartColor = tone === 'blue' ? 'text-accent-blue' : 'text-accent-done'
 
   return (
-    <div className="rounded-card border border-white/10 bg-black/20 p-3">
+    <div className="border-t border-app-border pt-4">
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-base font-semibold">{title}</h3>
         <span className="text-sm text-text-secondary">{maxValue ? `${formatNumber(maxValue)} ${unit}` : `0 ${unit}`}</span>
       </div>
-      <div className="mt-3 overflow-hidden rounded-xl bg-surface-input">
-        <svg viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`} role="img" aria-label={`${title} over time`} className="h-[190px] w-full">
-          <line x1={CHART_PADDING} y1={CHART_HEIGHT - CHART_PADDING} x2={CHART_WIDTH - CHART_PADDING} y2={CHART_HEIGHT - CHART_PADDING} stroke="rgba(255,255,255,0.18)" />
-          <line x1={CHART_PADDING} y1={CHART_PADDING} x2={CHART_PADDING} y2={CHART_HEIGHT - CHART_PADDING} stroke="rgba(255,255,255,0.18)" />
-          {path ? <path d={path} fill="none" stroke={stroke} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" /> : null}
+      <div className={chartColor}>
+        <svg viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`} role="img" aria-label={`${title} over time`} className="max-h-[220px] w-full">
+          <line x1={CHART_PADDING} y1={CHART_HEIGHT - CHART_PADDING} x2={CHART_WIDTH - CHART_PADDING} y2={CHART_HEIGHT - CHART_PADDING} className="stroke-app-border" strokeWidth="2" />
+          <line x1={CHART_PADDING} y1={CHART_PADDING} x2={CHART_PADDING} y2={CHART_HEIGHT - CHART_PADDING} className="stroke-app-border" strokeWidth="2" />
+          {path ? <path d={path} fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" /> : null}
           {points.map((point) => (
-            <circle key={`${point.label}-${point.value}`} cx={point.x} cy={point.y} r="5" fill={stroke}>
+            <circle key={`${point.label}-${point.value}`} cx={point.x} cy={point.y} r="5" fill="currentColor">
               <title>{`${point.label}: ${formatNumber(point.value)} ${unit}`}</title>
             </circle>
           ))}

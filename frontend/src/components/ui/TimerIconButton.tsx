@@ -14,7 +14,7 @@ export function TimerIconButton({ label, className, type = 'button', ...props }:
       aria-label={label}
       title={label}
       className={cn(
-        'inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-surface-input text-text-secondary transition active:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue',
+        'touch-target inline-flex items-center justify-center rounded-full text-text-secondary transition active:bg-surface-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue',
         className,
       )}
       {...props}
