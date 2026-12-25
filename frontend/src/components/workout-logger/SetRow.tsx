@@ -1,8 +1,9 @@
-import { memo, useEffect, useState } from 'react'
+import { memo } from 'react'
 import type { WorkoutSet } from '../../lib/types'
 import { Input, cn } from '../ui'
 import { SwipeToDeleteSet } from './SwipeToDeleteSet'
 import { formatPreviousSet } from './formatters'
+import { useBlurDraft } from './useBlurDraft'
 
 const setInputClass = 'min-h-11 min-w-0 rounded-lg bg-surface-input/60 px-0 py-2 text-center focus:bg-surface-card focus:ring-inset'
 
@@ -23,31 +24,13 @@ export const SetRow = memo(function SetRow({
   onDeleteSet: (set: WorkoutSet) => void
   onCompleteSet: () => void
 }) {
-  const [weightDraft, setWeightDraft] = useState(formatValue(set.weight))
-  const [repsDraft, setRepsDraft] = useState(formatValue(set.reps))
-
-  useEffect(() => setWeightDraft(formatValue(set.weight)), [set.weight])
-  useEffect(() => setRepsDraft(formatValue(set.reps)), [set.reps])
+  const weight = useBlurDraft(formatValue(set.weight), (draft) => commitNumber('weight', draft))
+  const reps = useBlurDraft(formatValue(set.reps), (draft) => commitNumber('reps', draft))
 
   function commitNumber(field: 'weight' | 'reps', draft: string) {
-    const currentValue = field === 'weight' ? set.weight : set.reps
-    const currentDraft = formatValue(currentValue)
-    const trimmed = draft.trim()
-
-    if (trimmed === currentDraft) return
-    if (!trimmed) {
-      onUpdateSet(set, { [field]: null })
-      return
-    }
-
-    const nextValue = Number(trimmed)
-    if (!Number.isFinite(nextValue)) {
-      if (field === 'weight') setWeightDraft(currentDraft)
-      else setRepsDraft(currentDraft)
-      return
-    }
-
-    onUpdateSet(set, { [field]: nextValue })
+    const next = draft.trim() ? Number(draft) : null
+    if (next !== null && !Number.isFinite(next)) return
+    if (next !== set[field]) onUpdateSet(set, { [field]: next })
   }
 
   function copyPreviousSet() {
@@ -81,19 +64,15 @@ export const SetRow = memo(function SetRow({
         aria-label={`${exerciseName}, set ${displayOrder}, weight in pounds`}
         inputMode="decimal"
         className={setInputClass}
-        value={weightDraft}
+        {...weight}
         placeholder="0"
-        onChange={(event) => setWeightDraft(event.target.value)}
-        onBlur={() => commitNumber('weight', weightDraft)}
       />
       <Input
         aria-label={`${exerciseName}, set ${displayOrder}, reps`}
         inputMode="numeric"
         className={setInputClass}
-        value={repsDraft}
+        {...reps}
         placeholder="0"
-        onChange={(event) => setRepsDraft(event.target.value)}
-        onBlur={() => commitNumber('reps', repsDraft)}
       />
       <button
         type="button"

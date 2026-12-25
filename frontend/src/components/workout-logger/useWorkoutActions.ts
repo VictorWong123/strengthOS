@@ -5,17 +5,19 @@ import { routineSetRows } from '../../lib/workoutSets'
 import type { ActionContext } from '../session/actionContext'
 import type { WorkoutHistory } from '../session/useWorkoutHistory'
 import { useWorkoutRest } from './useWorkoutRest'
-import { workoutEdits } from './workoutEdits'
+import { useWorkoutEdits } from './useWorkoutEdits'
+import { useWorkoutWrites } from './useWorkoutWrites'
 
 export function useWorkoutActions(context: ActionContext, history: WorkoutHistory, afterWorkout: () => Promise<void>) {
   const { userId, data: training, navigate, setStatus, reportError } = context
   const {
     workoutExercisesByWorkoutId, routineExercisesByRoutineId,
-    sets, setWorkouts, setWorkoutExercises, setSets,
+    setWorkouts, setWorkoutExercises, setSets,
   } = training
   const { activeWorkout, activeWorkoutExercises, previousSetsByExerciseId } = history
   const rest = useWorkoutRest(activeWorkout?.id)
-  const { addSet, updateSet, deleteSet, updateWorkout } = workoutEdits(context, previousSetsByExerciseId)
+  const writes = useWorkoutWrites(reportError)
+  const edits = useWorkoutEdits(training, previousSetsByExerciseId, writes.run)
 
   async function createWorkout(name = 'Workout'): Promise<Workout | null> {
     const { data, error } = await supabase
@@ -44,28 +46,28 @@ export function useWorkoutActions(context: ActionContext, history: WorkoutHistor
     const workout = activeWorkout ?? (await createWorkout('Workout'))
     if (!workout) return false
 
-    const { data, error } = await supabase
-      .from('workout_exercises')
-      .insert({
-        workout_id: workout.id,
-        exercise_id: exercise.id,
-        exercise_order: workoutExercisesByWorkoutId.get(workout.id)?.length ?? 0,
-      })
-      .select(WORKOUT_EXERCISE_COLUMNS)
-      .single()
+    let added = false
+    await writes.run(async () => {
+      const { data } = await supabase.from('workout_exercises')
+        .insert({
+          workout_id: workout.id,
+          exercise_id: exercise.id,
+          exercise_order: workoutExercisesByWorkoutId.get(workout.id)?.length ?? 0,
+        })
+        .select(WORKOUT_EXERCISE_COLUMNS)
+        .single()
+        .throwOnError()
 
-    if (error) {
-      reportError(error)
-      return false
-    }
+      const item = data as WorkoutExercise
+      setWorkoutExercises((current) => [...current, item])
+      added = true
+      setStatus(null)
+      await edits.insertSet(item.id, exercise.id)
+    })
 
-    const workoutExercise = data as WorkoutExercise
-    setWorkoutExercises((current) => [...current, workoutExercise])
-    setStatus(null)
-    await addSet(workoutExercise.id, exercise.id)
-
-    navigate('/workout/active')
-    return true
+    // If only the first set failed, the exercise is already in the workout.
+    if (added) navigate('/workout/active')
+    return added
   }
 
   async function startRoutineWorkout(routine: Routine) {
@@ -117,21 +119,12 @@ export function useWorkoutActions(context: ActionContext, history: WorkoutHistor
 
   async function finishWorkout() {
     if (!activeWorkout) return
-    const completedAt = new Date().toISOString()
-    const previous = activeWorkout
-    setWorkouts((current) => current.map((candidate) => (candidate.id === activeWorkout.id ? { ...candidate, completed_at: completedAt } : candidate)))
-
     // Use the same clock as the quest cutoffs, even if a device runs fast.
-    const { data, error } = await supabase.from('workouts')
-      .update({ completed_at: 'now' }).eq('id', activeWorkout.id).select('completed_at').single()
-    if (error) {
-      setWorkouts((current) => current.map((candidate) => (candidate.id === previous.id ? previous : candidate)))
-      reportError(error)
-      return
-    }
+    const { data } = await supabase.from('workouts')
+      .update({ completed_at: 'now' }).eq('id', activeWorkout.id).select('completed_at').single().throwOnError()
 
     setWorkouts((current) => current.map((workout) =>
-      workout.id === previous.id ? { ...workout, completed_at: data.completed_at } : workout,
+      workout.id === activeWorkout.id ? { ...workout, completed_at: data.completed_at } : workout,
     ))
     setStatus(null)
     navigate('/workout')
@@ -140,26 +133,12 @@ export function useWorkoutActions(context: ActionContext, history: WorkoutHistor
 
   async function discardWorkout() {
     if (!activeWorkout) return
-
     const workoutId = activeWorkout.id
-    const removedWorkoutExercises = activeWorkoutExercises
-    const removedWorkoutExerciseIds = new Set(removedWorkoutExercises.map((item) => item.id))
-    const previousWorkout = activeWorkout
-    const previousSets = sets
-
+    await supabase.from('workouts').delete().eq('id', workoutId).throwOnError()
+    const exerciseIds = new Set(activeWorkoutExercises.map((item) => item.id))
     setWorkouts((current) => current.filter((workout) => workout.id !== workoutId))
     setWorkoutExercises((current) => current.filter((item) => item.workout_id !== workoutId))
-    setSets((current) => current.filter((set) => !removedWorkoutExerciseIds.has(set.workout_exercise_id)))
-
-    const { error } = await supabase.from('workouts').delete().eq('id', workoutId)
-    if (error) {
-      setWorkouts((current) => [previousWorkout, ...current])
-      setWorkoutExercises((current) => [...current, ...removedWorkoutExercises])
-      setSets(previousSets)
-      reportError(error)
-      return
-    }
-
+    setSets((current) => current.filter((set) => !exerciseIds.has(set.workout_exercise_id)))
     setStatus(null)
     navigate('/workout')
   }
@@ -167,14 +146,13 @@ export function useWorkoutActions(context: ActionContext, history: WorkoutHistor
   return {
     startEmptyWorkout, startRoutineWorkout, addExerciseToWorkout,
     logger: {
+      ...edits.logger,
       rest,
+      isClosing: writes.isClosing,
+      writeFailure: writes.writeFailure,
       onCreateWorkout: startEmptyWorkout,
-      onAddSet: addSet,
-      onUpdateSet: updateSet,
-      onDeleteSet: deleteSet,
-      onFinishWorkout: finishWorkout,
-      onDiscardWorkout: discardWorkout,
-      onUpdateWorkout: updateWorkout,
+      onFinishWorkout: () => writes.close(finishWorkout),
+      onDiscardWorkout: () => writes.close(discardWorkout),
     },
   }
 }

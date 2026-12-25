@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
 import type { Workout } from '../../lib/types'
 import { Field, Input, Textarea, TimerSettingButton } from '../ui'
 import { RestTimer } from './RestTimer'
 import { WorkoutTimer } from './WorkoutTimer'
 import { formatRestDuration } from './formatters'
+import { useBlurDraft } from './useBlurDraft'
 import type { WorkoutRest } from './useWorkoutRest'
 
 type Props = {
@@ -15,13 +15,8 @@ type Props = {
 }
 
 export function WorkoutHeader({ workout, rest, workoutRestSeconds, onChangeDefaultRest, onUpdateWorkout }: Props) {
-  const [nameDraft, setNameDraft] = useState(workout.name ?? '')
-  const [notesDraft, setNotesDraft] = useState(workout.notes ?? '')
-
-  useEffect(() => {
-    setNameDraft(workout.name ?? '')
-    setNotesDraft(workout.notes ?? '')
-  }, [workout.id, workout.name, workout.notes])
+  const name = useBlurDraft(workout.name ?? '', (value) => onUpdateWorkout(workout, { name: value.trim() || 'Workout' }))
+  const notes = useBlurDraft(workout.notes ?? '', (value) => onUpdateWorkout(workout, { notes: value.trim() || null }))
 
   return (
     <header className="grid gap-3">
@@ -38,23 +33,15 @@ export function WorkoutHeader({ workout, rest, workoutRestSeconds, onChangeDefau
         <Field label="Workout name" inline>
           <Input
             className="min-h-11 min-w-0 bg-transparent px-1 py-2 text-right"
-            value={nameDraft}
-            onChange={(event) => setNameDraft(event.target.value)}
-            onBlur={() => {
-              if (nameDraft !== workout.name) onUpdateWorkout(workout, { name: nameDraft.trim() || 'Workout' })
-            }}
+            {...name}
           />
         </Field>
         <Field label="Notes" inline>
           <Textarea
             rows={1}
             className="min-h-11 min-w-0 resize-y bg-transparent px-1 py-2 text-right [field-sizing:content]"
-            value={notesDraft}
+            {...notes}
             placeholder="Optional notes"
-            onChange={(event) => setNotesDraft(event.target.value)}
-            onBlur={() => {
-              if (notesDraft !== (workout.notes ?? '')) onUpdateWorkout(workout, { notes: notesDraft.trim() || null })
-            }}
           />
         </Field>
       </section>

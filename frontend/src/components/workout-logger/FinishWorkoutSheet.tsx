@@ -6,12 +6,13 @@ const recordTitles = { 'Max Weight': 'Max weight PR', Volume: 'Volume PR' }
 
 type Props = WorkoutSummaryInput & {
   open: boolean
+  isClosing: boolean
   onClose: () => void
   onSave: () => void
   onDiscard: () => void
 }
 
-export function FinishWorkoutSheet({ open, onClose, onSave, onDiscard, ...input }: Props) {
+export function FinishWorkoutSheet({ open, isClosing, onClose, onSave, onDiscard, ...input }: Props) {
   if (!open) return null
   const summary = buildWorkoutSummary(input)
 
@@ -22,8 +23,8 @@ export function FinishWorkoutSheet({ open, onClose, onSave, onDiscard, ...input 
       title="Finish workout"
       footer={
         <div className="flex items-center gap-4">
-          <DeleteTextButton label="Discard" aria-label="Discard workout" onClick={onDiscard} />
-          <PrimaryButton className="flex-1" onClick={onSave}>Save workout</PrimaryButton>
+          <DeleteTextButton label="Discard" aria-label="Discard workout" disabled={isClosing} onClick={onDiscard} />
+          <PrimaryButton className="flex-1" disabled={isClosing} onClick={onSave}>Save workout</PrimaryButton>
         </div>
       }
     >

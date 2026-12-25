@@ -13,6 +13,8 @@ import type { WorkoutRest } from './workout-logger/useWorkoutRest'
 
 export type WorkoutLoggerProps = {
   isLoading?: boolean
+  isClosing: boolean
+  writeFailure: number
   workout: Workout | null
   rest: WorkoutRest
   workoutExercises: WorkoutExercise[]
@@ -33,6 +35,8 @@ export type WorkoutLoggerProps = {
 
 export function WorkoutLogger({
   isLoading = false,
+  isClosing,
+  writeFailure,
   workout,
   rest,
   workoutExercises,
@@ -59,9 +63,10 @@ export function WorkoutLogger({
   const [isDiscardConfirmOpen, setIsDiscardConfirmOpen] = useState(false)
 
   useEffect(() => {
+    if (isClosing) return
     setIsFinishSheetOpen(false)
     setIsDiscardConfirmOpen(false)
-  }, [workout?.id])
+  }, [workout?.id, writeFailure, isClosing])
 
   if (!workout && isLoading) {
     return (
@@ -86,6 +91,7 @@ export function WorkoutLogger({
   return (
     <div className="flex flex-col gap-4 pb-20">
       <WorkoutHeader
+        key={workout.id}
         workout={workout}
         rest={rest}
         workoutRestSeconds={settings.workoutRestSeconds}
@@ -134,27 +140,28 @@ export function WorkoutLogger({
 
       <FinishWorkoutSheet
         open={isFinishSheetOpen}
+        isClosing={isClosing}
         workout={workout}
         workoutExercises={workoutExercises}
         setsByWorkoutExercise={setsByWorkoutExercise}
         exerciseById={exerciseById}
         historicalRecordsByExerciseId={historicalRecordsByExerciseId}
-        onClose={() => setIsFinishSheetOpen(false)}
+        onClose={() => { if (!isClosing) setIsFinishSheetOpen(false) }}
         onSave={onFinishWorkout}
         onDiscard={() => setIsDiscardConfirmOpen(true)}
       />
 
       <ConfirmDialog
         open={isDiscardConfirmOpen}
-        onClose={() => setIsDiscardConfirmOpen(false)}
+        onClose={() => { if (!isClosing) setIsDiscardConfirmOpen(false) }}
         title="Discard workout?"
         description="This permanently deletes this workout, its exercises, and all logged sets."
         footer={
           <div className="flex gap-3">
-            <SecondaryButton className="flex-1" onClick={() => setIsDiscardConfirmOpen(false)}>
+            <SecondaryButton className="flex-1" disabled={isClosing} onClick={() => setIsDiscardConfirmOpen(false)}>
               Keep editing
             </SecondaryButton>
-            <PrimaryButton className="flex-1 bg-accent-danger active:bg-red-800" onClick={onDiscardWorkout}>
+            <PrimaryButton className="flex-1 bg-accent-danger active:bg-red-800" disabled={isClosing} onClick={onDiscardWorkout}>
               Discard
             </PrimaryButton>
           </div>
