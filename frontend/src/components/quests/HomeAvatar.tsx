@@ -1,6 +1,8 @@
 // Keep the model and the outfit row in sync with the same saved garments.
+import type { ReviewLinks } from '../../lib/quests'
 import { LoadingSkeleton, TextButton } from '../ui'
 import { Avatar } from './Avatar'
+import { QuestRewards } from './QuestRewards'
 import { QuestButton } from './QuestButton'
 import { CurrentOutfit } from './CurrentOutfit'
 import type { Quests } from './useQuests'
@@ -8,10 +10,10 @@ import type { Quests } from './useQuests'
 type HomeAvatarProps = {
   quests: Quests
   onOpenProfile: () => void
-  onFindWorkout?: () => void
+  reviewLinks: ReviewLinks
 }
 
-export function HomeAvatar({ quests, onOpenProfile, onFindWorkout }: HomeAvatarProps) {
+export function HomeAvatar({ quests, onOpenProfile, reviewLinks }: HomeAvatarProps) {
   const { data, failed, retry } = quests
   return (
     <>
@@ -26,7 +28,12 @@ export function HomeAvatar({ quests, onOpenProfile, onFindWorkout }: HomeAvatarP
             <Avatar gender={data.gender} outfit={data} />
             <CurrentOutfit outfit={data} onSetAvatar={data.gender ? undefined : onOpenProfile} />
           </div>
-          <QuestButton state={data} open={quests.detailsOpen} setOpen={quests.setDetailsOpen} onFindWorkout={onFindWorkout} />
+          {data.newPoints > 0 && (
+            <div role="status" className="text-center text-accent-done">
+              <QuestRewards state={data} />
+            </div>
+          )}
+          <QuestButton state={data} onChange={quests.changeQuest} open={quests.detailsOpen} setOpen={quests.setDetailsOpen} reviewLinks={reviewLinks} />
         </>
       ) : !failed ? (
         <div aria-label="Loading avatar and quests" role="status" className="space-y-4">

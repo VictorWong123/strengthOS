@@ -1,18 +1,20 @@
 // Show the next goal and a single progress count on the home screen.
 import { ChevronRight } from 'lucide-react'
-import { questSummary, type QuestState } from '../../lib/quests'
-import { BottomSheet, SecondaryButton } from '../ui'
-import { GoalProgress } from './GoalProgress'
+import { questSummary, type QuestState, type ReviewLinks } from '../../lib/quests'
+import { SecondaryButton } from '../ui'
+import { QuestSheet } from './QuestSheet'
+import type { Quests } from './useQuests'
 
 type QuestButtonProps = {
   state: QuestState
+  onChange: Quests['changeQuest']
   open: boolean
   setOpen: (open: boolean) => void
-  onFindWorkout?: () => void
+  reviewLinks: ReviewLinks
 }
 
-export function QuestButton({ state, open, setOpen, onFindWorkout }: QuestButtonProps) {
-  const { completed, total, hint } = questSummary(state, Boolean(onFindWorkout))
+export function QuestButton({ state, onChange, open, setOpen, reviewLinks }: QuestButtonProps) {
+  const { completed, total, hint } = questSummary(state, reviewLinks)
 
   return (
     <>
@@ -37,12 +39,15 @@ export function QuestButton({ state, open, setOpen, onFindWorkout }: QuestButton
         </span>
         <ChevronRight className="shrink-0 text-accent-blue" size={20} aria-hidden="true" />
       </SecondaryButton>
-      <BottomSheet open={open} title="Quests" description={`${completed} of ${total} complete`} onClose={() => setOpen(false)}>
-        <div className="divide-y divide-app-border">
-          <GoalProgress cadence="weekly" period={state.weekly} timezone={state.timezone} onFindWorkout={onFindWorkout} />
-          <GoalProgress cadence="monthly" period={state.monthly} timezone={state.timezone} onFindWorkout={onFindWorkout} />
-        </div>
-      </BottomSheet>
+      {open && (
+        <QuestSheet
+          state={state}
+          summary={`${completed} of ${total} complete`}
+          onClose={() => setOpen(false)}
+          onChange={onChange}
+          reviewLinks={reviewLinks}
+        />
+      )}
     </>
   )
 }

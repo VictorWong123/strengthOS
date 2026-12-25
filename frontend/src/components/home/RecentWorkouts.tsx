@@ -1,17 +1,17 @@
 // List recent sessions and count a review only when the user opens an eligible workout.
 import { ChevronRight } from 'lucide-react'
 import { useMemo, useState, type Ref } from 'react'
-import type { reviewQuest } from '../../lib/quests'
+import { pendingReviews, type Cadence, type QuestState } from '../../lib/quests'
 import type { Workout, WorkoutExercise } from '../../lib/types'
 import { buildWorkoutPreview, workoutDateMs, type WorkoutIndex } from '../../lib/workoutSummary'
-import { Points } from '../quests/Points'
+import { ReviewProgress } from '../quests/ReviewProgress'
 import { BottomSheet, SectionHeader } from '../ui'
 import { WorkoutDetails } from './WorkoutDetails'
 
 type RecentWorkoutsProps = WorkoutIndex & {
   headingRef: Ref<HTMLHeadingElement>
   workouts: Workout[]
-  review: ReturnType<typeof reviewQuest>
+  quests: QuestState | null
   onReview: (workoutId: string) => void
 }
 
@@ -21,16 +21,16 @@ export function RecentWorkouts({
   workoutExercisesByWorkoutId,
   setsByWorkoutExerciseId,
   exerciseById,
-  review,
+  quests,
   onReview,
 }: RecentWorkoutsProps) {
-  const [selection, setSelection] = useState<{ workout: Workout; reviewing: boolean } | null>(null)
+  const [selection, setSelection] = useState<{ workout: Workout; reviewing: Cadence[] } | null>(null)
   const selectedWorkout = selection?.workout ?? null
 
   function openWorkout(workout: Workout) {
-    const reviewing = !!review && !review.goal.earned && !review.workouts.includes(workout.id)
+    const reviewing = pendingReviews(quests, workout)
     setSelection({ workout, reviewing })
-    if (reviewing) onReview(workout.id)
+    if (reviewing.length) onReview(workout.id)
   }
 
   return (
@@ -47,7 +47,8 @@ export function RecentWorkouts({
                 workout={workout}
                 blocks={workoutExercisesByWorkoutId.get(workout.id)}
                 exerciseById={exerciseById}
-                reviewed={review && !review.goal.earned && review.workouts.includes(workout.id)}
+                reviewed={!pendingReviews(quests, workout).length && Boolean(quests?.weekly.reviewedWorkouts.includes(workout.id)
+                  || quests?.monthly.reviewedWorkouts.includes(workout.id))}
                 onSelect={openWorkout}
               />
             ))}
@@ -63,13 +64,9 @@ export function RecentWorkouts({
         title={selectedWorkout?.name || 'Workout'}
         description={selectedWorkout ? formatWorkoutDate(selectedWorkout) : undefined}
       >
-        {selection?.reviewing && review?.workouts.includes(selection.workout.id) ? (
-          <div role="status" className="mb-3 flex items-center justify-between rounded-card bg-surface-success p-3 text-sm font-semibold text-accent-done">
-            {review.goal.earned ? (
-              <>Review quest complete! <Points value={review.goal.points} reward /></>
-            ) : `${review.goal.progress} of ${review.goal.target} workouts reviewed`}
-          </div>
-        ) : null}
+        {selection && quests && (
+          <ReviewProgress state={quests} periods={selection.reviewing} workoutId={selection.workout.id} />
+        )}
         {selectedWorkout && (
           <WorkoutDetails
             blocks={workoutExercisesByWorkoutId.get(selectedWorkout.id)}

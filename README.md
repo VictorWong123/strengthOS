@@ -82,6 +82,19 @@ cd frontend
 npm run dev
 ```
 
+## Weekly and monthly quests
+
+Apply the eight migrations from `20261225020000` through `20261225020700` in order before releasing the frontend. The final migration switches the sync function to the new catalog. Previously displayed quests keep their original targets and progress until each period resets. Existing balances and outfits carry over.
+
+- Weeks start on Sunday and months on the first, using the account’s saved time zone. The first sync saves the draw. Refreshing or switching devices keeps it in place.
+- Each week has a quick goal and two goals that require returning on another day. The draw excludes the previous week and prefers goals absent for three weeks.
+- Each month has four assigned goals and a choice of three for the fifth. Picking the fifth leaves the monthly swap available. Each period allows one free swap of an unfinished goal.
+- The server checks for duplicate objectives within each period, including replacements. A workout or review can contribute to both periods.
+- Completing the full set adds 15 weekly or 75 monthly points. The first personal best improvement pays 50. Returning after seven full days away pays 15 once per calendar month. Finishing 10, 25, 50, 100, 250 and 500 lifetime workouts pays 50, 100, 150, 250, 500 and 1,000 points respectively.
+- A monthly personal record goal can also be completed with three checked sets on each of four days. That route earns the quest reward without counting as a record.
+
+The frontend calls `sync_workout_quests` for progress and reviews and `change_workout_quest` for choices, swaps, targets, plans and comparisons. Both use the signed-in account. Only the database calculates rewards and credits each ledger entry once.
+
 ## Exercise Catalog Sync
 
 Import the configured exercise provider into Supabase:

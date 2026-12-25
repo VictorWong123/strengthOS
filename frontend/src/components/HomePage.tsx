@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from 'react'
-import { reviewQuest } from '../lib/quests'
+import { pendingReviews, type ReviewLinks } from '../lib/quests'
 import type { Workout } from '../lib/types'
 import type { WeeklySummary, WorkoutIndex } from '../lib/workoutSummary'
 import { RecentWorkouts } from './home/RecentWorkouts'
@@ -27,8 +27,10 @@ export function HomePage({
 }: HomePageProps) {
   const recent = useRef<HTMLHeadingElement>(null)
   const recentWorkouts = completedWorkouts.slice(0, 5)
-  const review = reviewQuest(quests.data)
-  const canReview = review && !review.goal.earned && recentWorkouts.some((workout) => !review.workouts.includes(workout.id))
+  const reviewLinks: ReviewLinks = {}
+  for (const workout of recentWorkouts) {
+    for (const cadence of pendingReviews(quests.data, workout)) reviewLinks[cadence] = findWorkout
+  }
 
   function findWorkout() {
     quests.setDetailsOpen(false)
@@ -46,14 +48,14 @@ export function HomePage({
       <HomeAvatar
         quests={quests}
         onOpenProfile={onOpenProfile}
-        onFindWorkout={canReview ? findWorkout : undefined}
+        reviewLinks={reviewLinks}
       />
       <WeeklyStats summary={weeklySummary} />
       <RecentWorkouts
         {...workoutIndex}
         headingRef={recent}
         workouts={recentWorkouts}
-        review={review}
+        quests={quests.data}
         onReview={quests.reviewWorkout}
       />
     </div>

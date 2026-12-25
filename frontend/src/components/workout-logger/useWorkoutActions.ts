@@ -93,7 +93,13 @@ export function useWorkoutActions(context: ActionContext, history: WorkoutHistor
       exercise_order: baseOrder + index,
     }))
 
-    const { data, error } = await supabase.from('workout_exercises').insert(insertPayload).select(WORKOUT_EXERCISE_COLUMNS)
+    const linked = insertPayload.map((row) => ({ ...row, source_routine_id: routine.id }))
+    const inserted = await supabase.from('workout_exercises').insert(linked).select(WORKOUT_EXERCISE_COLUMNS)
+    // An older PostgREST schema cache rejects the new column before any write.
+    // Only retry that specific rejection, never an ambiguous network failure.
+    const { data, error } = inserted.error?.code === 'PGRST204' && inserted.error.message.includes('source_routine_id')
+      ? await supabase.from('workout_exercises').insert(insertPayload).select(WORKOUT_EXERCISE_COLUMNS)
+      : inserted
     if (error) {
       reportError(error)
       return
