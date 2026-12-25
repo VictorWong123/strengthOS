@@ -1,5 +1,3 @@
-const SET_META_PREFIX = '__strengthos_meta__:'
-
 export function summarizeExercises(names: string[]) {
   const preview = names.slice(0, 3).join(', ')
   return names.length > 3 ? `${preview} +${names.length - 3}\u00a0more` : preview
@@ -9,11 +7,6 @@ export type RoutineTarget = {
   minReps: string
   maxReps: string
   rpe: string
-}
-
-type SetMeta = {
-  note?: string | null
-  rpe?: number | null
 }
 
 export function parseRoutineTarget(targetReps: string | null): RoutineTarget {
@@ -47,39 +40,4 @@ export function formatRoutineTarget(target: RoutineTarget): string | null {
   if (!repText) return rpe ? `@${rpe}` : null
 
   return rpe ? `${repText} @${rpe}` : repText
-}
-
-export function parseSetRpe(notes: string | null): string {
-  const meta = parseSetMeta(notes)
-  return meta?.rpe === null || meta?.rpe === undefined ? '' : String(meta.rpe)
-}
-
-export function mergeSetRpe(notes: string | null, rpe: string): string | null {
-  const trimmed = rpe.trim()
-  const existing = parseSetMeta(notes)
-  const nextNote = existing?.note ?? (existing ? null : notes)
-
-  if (!trimmed) {
-    if (!existing) return notes
-    if (!nextNote) return null
-    return nextNote
-  }
-
-  const numericRpe = Number(trimmed)
-  if (!Number.isFinite(numericRpe)) {
-    return notes
-  }
-
-  const payload: SetMeta = { note: nextNote ?? null, rpe: numericRpe }
-  return `${SET_META_PREFIX}${JSON.stringify(payload)}`
-}
-
-function parseSetMeta(notes: string | null): SetMeta | null {
-  if (!notes?.startsWith(SET_META_PREFIX)) return null
-
-  try {
-    return JSON.parse(notes.slice(SET_META_PREFIX.length)) as SetMeta
-  } catch {
-    return null
-  }
 }
