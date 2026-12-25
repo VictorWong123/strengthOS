@@ -1,7 +1,9 @@
+import { formatNumber } from '../../lib/formatters'
+
 type TrendChartProps = {
   title: string
   unit: string
-  data: Array<{ label: string; value: number }>
+  data: Array<{ id: string; label: string; value: number }>
   tone: 'blue' | 'green'
 }
 
@@ -24,7 +26,7 @@ export function TrendChart({ title, unit, data, tone }: TrendChartProps) {
   return (
     <div className="border-t border-app-border pt-4">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="text-base font-semibold">{title}</h3>
+        <h3 className="item-title">{title}</h3>
         <span className="text-sm text-text-secondary">{maxValue ? `${formatNumber(maxValue)} ${unit}` : `0 ${unit}`}</span>
       </div>
       <div className={chartColor}>
@@ -33,7 +35,7 @@ export function TrendChart({ title, unit, data, tone }: TrendChartProps) {
           <line x1={CHART_PADDING} y1={CHART_PADDING} x2={CHART_PADDING} y2={CHART_HEIGHT - CHART_PADDING} className="stroke-app-border" strokeWidth="2" />
           {path ? <path d={path} fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" /> : null}
           {points.map((point) => (
-            <circle key={`${point.label}-${point.value}`} cx={point.x} cy={point.y} r="5" fill="currentColor">
+            <circle key={point.id} cx={point.x} cy={point.y} r="5" fill="currentColor">
               <title>{`${point.label}: ${formatNumber(point.value)} ${unit}`}</title>
             </circle>
           ))}
@@ -45,8 +47,4 @@ export function TrendChart({ title, unit, data, tone }: TrendChartProps) {
       </div>
     </div>
   )
-}
-
-function formatNumber(value: number) {
-  return new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(value)
 }

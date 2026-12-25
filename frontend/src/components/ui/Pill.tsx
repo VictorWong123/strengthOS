@@ -1,4 +1,4 @@
-// Small rounded label for metadata.
+// Small label for metadata.
 import type { HTMLAttributes } from 'react'
 import { cn } from './utils'
 
@@ -6,7 +6,7 @@ export function Pill({ className, ...props }: HTMLAttributes<HTMLSpanElement>) {
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-full bg-surface-input px-3 py-1 text-xs font-medium text-text-secondary',
+        'inline-flex items-center rounded bg-surface-input px-2 py-1 text-xs font-medium text-text-secondary',
         className,
       )}
       {...props}

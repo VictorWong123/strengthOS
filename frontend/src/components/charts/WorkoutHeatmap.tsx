@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { buildWorkoutHeatmap } from '../../lib/workoutHeatmap'
-import { SurfaceCard, TextButton, cn } from '../ui'
+import { SectionHeader, TextButton, cn } from '../ui'
 
 export function WorkoutHeatmap({ dates }: { dates: string[] }) {
   const { months, workouts } = useMemo(() => buildWorkoutHeatmap(dates), [dates])
@@ -25,14 +25,11 @@ export function WorkoutHeatmap({ dates }: { dates: string[] }) {
   }, [])
 
   return (
-    <SurfaceCard className="space-y-4">
+    <section className="space-y-4">
       <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-semibold">Workout Heatmap</h2>
-          <p className="mt-1 text-sm text-text-secondary">
-            {workouts} workout{workouts === 1 ? '' : 's'} done
-          </p>
-        </div>
+        <SectionHeader subtitle={`${workouts} workout${workouts === 1 ? '' : 's'}`}>
+          Workout history
+        </SectionHeader>
         <div className="hidden gap-1 sm:flex">
           <TextButton aria-label="Earlier months" disabled={atStart} onClick={() => page(-1)}>Earlier</TextButton>
           <TextButton aria-label="Later months" disabled={atEnd} onClick={() => page(1)}>Later</TextButton>
@@ -79,7 +76,7 @@ export function WorkoutHeatmap({ dates }: { dates: string[] }) {
                         className="peer sr-only"
                       />
                       <span className={cn(
-                        'h-3.5 w-3.5 rounded-[5px] peer-checked:ring-1 peer-checked:ring-accent-blue peer-checked:ring-offset-1 peer-checked:ring-offset-surface-card peer-focus-visible:ring-2 min-[375px]:h-4 min-[375px]:w-4',
+                        'h-3.5 w-3.5 rounded-[3px] peer-checked:ring-1 peer-checked:ring-accent-blue peer-checked:ring-offset-1 peer-checked:ring-offset-surface-card peer-focus-visible:ring-2 min-[375px]:h-4 min-[375px]:w-4',
                         heatmapColor(day.count),
                       )} />
                     </label>
@@ -91,7 +88,7 @@ export function WorkoutHeatmap({ dates }: { dates: string[] }) {
         </div>
       </div>
       <p aria-live="polite" className="text-sm">{describeDay(selected)}</p>
-    </SurfaceCard>
+    </section>
   )
 }
 

@@ -49,10 +49,10 @@ export function RestWheel({ label, initialValue, ref }: {
 
   return (
     <div>
-      <span className="mb-2 block text-center text-xs font-semibold uppercase tracking-wide text-text-muted">{label}</span>
+      <span className="mb-2 block text-center text-xs font-semibold text-text-muted">{label}</span>
       <div
         ref={list}
-        className="scrollable-touch scrollbar-hidden snap-y snap-mandatory overflow-y-auto rounded-2xl bg-surface-input px-2 ring-1 ring-inset ring-app-border focus-visible:outline-accent-blue"
+        className="scrollable-touch scrollbar-hidden snap-y snap-mandatory overflow-y-auto rounded-button bg-surface-input px-2 ring-1 ring-inset ring-app-border focus-visible:outline-accent-blue"
         style={{ height: ROW_HEIGHT * 5, paddingBlock: ROW_HEIGHT * 2 }}
         role="listbox"
         aria-label={label}

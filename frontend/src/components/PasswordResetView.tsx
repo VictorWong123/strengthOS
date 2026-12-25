@@ -1,7 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { getRecoveryClient } from '../lib/recoveryAuth'
-import { Button, Card, Input, SecondaryButton } from './ui'
+import { Button, Field, Input, SecondaryButton, Wordmark } from './ui'
 
 const MINIMUM_PASSWORD_LENGTH = 8
 
@@ -67,24 +67,33 @@ export function PasswordResetView({ recoverySession, isAuthLoading, recoveryErro
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4 py-8">
-      <form className="w-full max-w-md" onSubmit={updatePassword}>
-        <Card className="space-y-5">
-          <input autoComplete="username" hidden readOnly type="email" value={recoverySession.user.email ?? ''} />
-          <div>
-            <h1 className="text-xl font-semibold">Choose a new password</h1>
-            <p className="text-sm text-text-secondary">Use at least {MINIMUM_PASSWORD_LENGTH} characters.</p>
-          </div>
-          <Input aria-label="New password" autoComplete="new-password" minLength={MINIMUM_PASSWORD_LENGTH} placeholder="New password" required type="password" value={password} onChange={(event) => setPassword(event.target.value)} />
-          <Input aria-label="Confirm new password" autoComplete="new-password" minLength={MINIMUM_PASSWORD_LENGTH} placeholder="Confirm new password" required type="password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} />
-          <Button className="w-full" disabled={isSubmitting} type="submit">Update password</Button>
-          {message ? <p role="alert" className="text-sm text-text-secondary">{message}</p> : null}
-        </Card>
+    <ResetShell>
+      <form className="space-y-5" onSubmit={updatePassword}>
+        <input autoComplete="username" hidden readOnly type="email" value={recoverySession.user.email ?? ''} />
+        <div>
+          <h1 className="text-xl font-semibold">Choose a new password</h1>
+          <p className="mt-2 text-sm text-text-secondary">Use at least {MINIMUM_PASSWORD_LENGTH} characters.</p>
+        </div>
+        <Field label="New password">
+          <Input autoComplete="new-password" minLength={MINIMUM_PASSWORD_LENGTH} required type="password" value={password} onChange={(event) => setPassword(event.target.value)} />
+        </Field>
+        <Field label="Confirm new password">
+          <Input autoComplete="new-password" minLength={MINIMUM_PASSWORD_LENGTH} required type="password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} />
+        </Field>
+        <Button className="w-full" disabled={isSubmitting} type="submit">Update password</Button>
+        {message ? <p role="alert" className="text-sm text-text-secondary">{message}</p> : null}
       </form>
-    </main>
+    </ResetShell>
   )
 }
 
 function ResetShell({ children }: { children: ReactNode }) {
-  return <main className="flex min-h-screen items-center justify-center px-4 py-8"><Card className="w-full max-w-md">{children}</Card></main>
+  return (
+    <main className="flex min-h-screen items-center justify-center px-4 py-8">
+      <div className="w-full max-w-sm">
+        <div className="mb-8"><Wordmark /></div>
+        {children}
+      </div>
+    </main>
+  )
 }

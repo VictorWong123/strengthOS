@@ -1,12 +1,11 @@
-// Simple text back button for nested screens.
+// Back control for screens reached from a tab.
+import { ChevronLeft } from 'lucide-react'
+import { TextButton } from './TextButton'
+
 export function BackButton({ onClick, label = 'Back' }: { onClick: () => void; label?: string }) {
   return (
-    <button
-      type="button"
-      className="inline-flex min-h-11 items-center gap-1 rounded-full text-sm font-semibold text-accent-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue"
-      onClick={onClick}
-    >
-      {label}
-    </button>
+    <TextButton className="-ml-2" onClick={onClick} aria-label={label}>
+      <ChevronLeft size={24} aria-hidden="true" />
+    </TextButton>
   )
 }

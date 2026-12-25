@@ -47,7 +47,7 @@ export function ActiveWorkoutExerciseCard({
           </div>
         )}
         <TextButton
-          className="flex-col gap-0 rounded-xl bg-surface-blue px-3"
+          className="flex-col gap-0 px-3"
           aria-label={`Set rest for ${exercise?.name ?? 'exercise'} (${formatRestDuration(effectiveRestSeconds)})`}
           onClick={onChangeRestSeconds}
         >
@@ -56,7 +56,7 @@ export function ActiveWorkoutExerciseCard({
         </TextButton>
       </div>
 
-      <div className="workout-set-grid mb-2 text-[11px] font-medium uppercase tracking-wide text-text-muted">
+      <div className="workout-set-grid mb-2 text-xs font-medium text-text-muted">
         <span>Set</span>
         <span>Previous</span>
         <span>Weight</span>
@@ -81,7 +81,7 @@ export function ActiveWorkoutExerciseCard({
 
       <div className="mt-3 flex px-1">
         <SecondaryButton className="min-h-11 flex-1 py-2 text-accent-blue" aria-label={`Add set to ${exercise?.name ?? 'exercise'}`} onClick={onAddSet}>
-          Add Set
+          Add set
         </SecondaryButton>
       </div>
     </SurfaceCard>

@@ -1,26 +1,20 @@
-// Sticky mobile page header with optional side actions and subtitle.
+// Keep page titles on the same left edge as the content below.
 import type { ReactNode } from 'react'
 
 type MobileHeaderProps = {
-  title: ReactNode
+  title: string
   leftAction?: ReactNode
   rightAction?: ReactNode
-  left?: ReactNode
-  right?: ReactNode
-  subtitle?: ReactNode
 }
 
-export function MobileHeader({ title, leftAction, rightAction, left, right, subtitle }: MobileHeaderProps) {
-  const resolvedLeft = leftAction ?? left
-  const resolvedRight = rightAction ?? right
+export function MobileHeader({ title, leftAction, rightAction }: MobileHeaderProps) {
   return (
-    <header className="sticky top-0 z-30 -mx-4 bg-surface-page/95 px-4 pb-2 pt-[calc(12px+env(safe-area-inset-top))] backdrop-blur md:-mx-6 md:px-6">
-      <div className="grid min-h-11 grid-cols-[1fr_auto_1fr] items-center gap-2">
-        {resolvedLeft ? <div className="justify-self-start">{resolvedLeft}</div> : null}
-        <div className="col-start-2 row-start-1 text-center">{title}</div>
-        {resolvedRight ? <div className="col-start-3 row-start-1 justify-self-end">{resolvedRight}</div> : null}
+    <header className="sticky top-0 z-30 -mx-4 border-b border-app-border bg-surface-page px-4 pb-[7px] pt-[calc(12px+env(safe-area-inset-top))] md:-mx-6 md:px-6">
+      <div className="flex min-h-11 items-center gap-3">
+        {leftAction}
+        <h1 className="min-w-0 flex-1 text-[26px] font-bold leading-tight tracking-tight">{title}</h1>
+        {rightAction}
       </div>
-      {subtitle ? <div className="text-balance text-center text-sm text-text-secondary">{subtitle}</div> : null}
     </header>
   )
 }

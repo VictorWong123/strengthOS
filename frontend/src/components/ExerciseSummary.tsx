@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Exercise } from '../lib/types'
 import { ExerciseMedia } from './ExerciseMedia'
-import { Badge, cn } from './ui'
+import { cn } from './ui'
 
 type ExerciseSummaryProps = {
   exercise: Exercise
@@ -27,13 +27,12 @@ export function ExerciseSummary({
         : null}
       <button
         type="button"
-        className="min-w-0 flex-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card"
+        className="min-h-11 min-w-0 flex-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card"
         onClick={() => onOpenDetails(exercise)}
       >
         <span className="block break-words font-semibold text-text-primary">{exercise.name}</span>
-        <span className="mt-1 flex flex-wrap gap-1">
-          {exercise.primary_muscle ? <Badge>{exercise.primary_muscle}</Badge> : null}
-          {exercise.equipment ? <Badge className="bg-surface-blue text-accent-blue">{exercise.equipment}</Badge> : null}
+        <span className="mt-0.5 block text-sm text-text-secondary">
+          {[exercise.primary_muscle, exercise.equipment].filter(Boolean).join(' · ')}
         </span>
         {detail ? <span className="mt-1 block text-xs text-text-muted">{detail}</span> : null}
       </button>

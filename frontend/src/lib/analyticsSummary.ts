@@ -24,6 +24,11 @@ type Lift = PersonalRecord & {
   volume: number
 }
 
+// Volume and weight records require a completed set with both weight and reps.
+export function isLiftSet(set: WorkoutSet): set is WorkoutSet & { weight: number; reps: number } {
+  return Boolean(set.is_completed && set.weight && set.reps)
+}
+
 export function buildAnalyticsSummary({ exercises, workouts, workoutExercises, sets }: SummaryInput, days: number | null, now = new Date()) {
   const start = new Date(now)
   if (days !== null) start.setDate(start.getDate() - days)
@@ -41,7 +46,7 @@ function buildLifts(exercises: Exercise[], workouts: Workout[], workoutExercises
   const workoutExerciseById = new Map(workoutExercises.map((item) => [item.id, item]))
   const lifts: Lift[] = []
   for (const set of sets) {
-    if (!set.is_completed || !set.weight || !set.reps) continue
+    if (!isLiftSet(set)) continue
     const item = workoutExerciseById.get(set.workout_exercise_id)
     const workout = item ? workoutById.get(item.workout_id) : undefined
     const exercise = item ? exerciseById.get(item.exercise_id) : undefined

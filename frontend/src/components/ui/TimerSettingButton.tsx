@@ -12,7 +12,7 @@ export function TimerSettingButton({ label, value, className, type = 'button', .
     <button
       type={type}
       className={cn(
-        'touch-target flex items-center justify-center gap-2 rounded-full bg-surface-card px-2 text-accent-blue shadow-card transition active:bg-surface-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue min-[360px]:px-3',
+        'touch-target flex items-center justify-center gap-2 rounded-button px-2 text-accent-blue transition active:bg-surface-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-blue min-[360px]:px-3',
         className,
       )}
       {...props}

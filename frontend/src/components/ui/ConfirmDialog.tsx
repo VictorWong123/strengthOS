@@ -29,9 +29,9 @@ export function ConfirmDialog({ open, onClose, title, description, children, foo
         tabIndex={-1}
         className="w-full max-w-sm rounded-modal border border-app-border bg-surface-card p-5 shadow-panel outline-none"
       >
-        <h3 id={titleId} className="text-lg font-semibold">
+        <h2 id={titleId} className="text-lg font-semibold">
           {title}
-        </h3>
+        </h2>
         {description ? (
           <p id={descriptionId} className="mt-2 text-sm text-text-secondary">
             {description}

@@ -1,53 +1,30 @@
-import type { Exercise, ExerciseRecord, Workout, WorkoutExercise, WorkoutSet } from '../../lib/types'
+import { formatNumber } from '../../lib/formatters'
+import { buildWorkoutSummary, type WorkoutSummaryInput } from '../../lib/workoutRecords'
 import { BottomSheet, DeleteTextButton, MetricCard, PrimaryButton } from '../ui'
 
-type WorkoutPr = {
-  exerciseName: string
-  kind: 'Max Weight' | 'Volume'
-  value: number
-  previous: number
-  unit: string
-}
+const recordTitles = { 'Max Weight': 'Max weight PR', Volume: 'Volume PR' }
 
-export function FinishWorkoutSheet({
-  open,
-  workout,
-  workoutExercises,
-  setsByWorkoutExercise,
-  exerciseById,
-  historicalRecordsByExerciseId,
-  onClose,
-  onSave,
-  onDiscard,
-}: {
+type Props = WorkoutSummaryInput & {
   open: boolean
-  workout: Workout
-  workoutExercises: WorkoutExercise[]
-  setsByWorkoutExercise: Map<string, WorkoutSet[]>
-  exerciseById: Map<string, Exercise>
-  historicalRecordsByExerciseId: Map<string, ExerciseRecord>
+  isClosing: boolean
   onClose: () => void
   onSave: () => void
   onDiscard: () => void
-}) {
-  const summary = buildWorkoutSummary({
-    workout,
-    workoutExercises,
-    setsByWorkoutExercise,
-    exerciseById,
-    historicalRecordsByExerciseId,
-  })
+}
+
+export function FinishWorkoutSheet({ open, isClosing, onClose, onSave, onDiscard, ...input }: Props) {
+  if (!open) return null
+  const summary = buildWorkoutSummary(input)
 
   return (
     <BottomSheet
       open={open}
       onClose={onClose}
-      title="Finish Workout"
-      description="Review the session before saving."
+      title="Finish workout"
       footer={
         <div className="flex items-center gap-4">
-          <DeleteTextButton label="Discard" aria-label="Discard workout" onClick={onDiscard} />
-          <PrimaryButton className="flex-1" onClick={onSave}>Save Workout</PrimaryButton>
+          <DeleteTextButton label="Discard" aria-label="Discard workout" disabled={isClosing} onClick={onDiscard} />
+          <PrimaryButton className="flex-1" disabled={isClosing} onClick={onSave}>Save workout</PrimaryButton>
         </div>
       }
     >
@@ -59,12 +36,12 @@ export function FinishWorkoutSheet({
         </div>
 
         <div>
-          <h3 className="text-base font-semibold">Records</h3>
+          <h3 className="item-title">Records</h3>
           {summary.prs.length ? (
             <div className="mt-3 space-y-2">
               {summary.prs.map((pr) => (
-                <div key={`${pr.exerciseName}-${pr.kind}`} className="rounded-2xl border border-accent-done/20 bg-surface-success px-3 py-3">
-                  <div className="text-sm font-semibold text-accent-done">{pr.kind} PR</div>
+                <div key={`${pr.workoutExerciseId}-${pr.kind}`} className="rounded-button border border-accent-done/20 bg-surface-success px-3 py-3">
+                  <div className="text-sm font-semibold text-accent-done">{recordTitles[pr.kind]}</div>
                   <div className="mt-1 text-sm">{pr.exerciseName}</div>
                   <div className="mt-1 text-xs text-text-secondary">
                     {formatNumber(pr.value)} {pr.unit}
@@ -74,7 +51,7 @@ export function FinishWorkoutSheet({
               ))}
             </div>
           ) : (
-            <p className="mt-2 rounded-2xl bg-surface-input px-3 py-3 text-sm text-text-secondary">No new PRs this session.</p>
+            <p className="mt-2 rounded-button bg-surface-input px-3 py-3 text-sm text-text-secondary">No new PRs this session.</p>
           )}
         </div>
       </div>
@@ -82,76 +59,9 @@ export function FinishWorkoutSheet({
   )
 }
 
-function buildWorkoutSummary({
-  workout,
-  workoutExercises,
-  setsByWorkoutExercise,
-  exerciseById,
-  historicalRecordsByExerciseId,
-}: {
-  workout: Workout
-  workoutExercises: WorkoutExercise[]
-  setsByWorkoutExercise: Map<string, WorkoutSet[]>
-  exerciseById: Map<string, Exercise>
-  historicalRecordsByExerciseId: Map<string, ExerciseRecord>
-}) {
-  const prs: WorkoutPr[] = []
-  let totalVolume = 0
-  let completedSets = 0
-
-  for (const workoutExercise of workoutExercises) {
-    const exercise = exerciseById.get(workoutExercise.exercise_id)
-    const liftSets = (setsByWorkoutExercise.get(workoutExercise.id) ?? []).filter(isLiftSet)
-    if (!liftSets.length) continue
-
-    const exerciseVolume = liftSets.reduce((total, set) => total + (set.weight ?? 0) * (set.reps ?? 0), 0)
-    const maxWeight = Math.max(...liftSets.map((set) => set.weight ?? 0))
-    const previous = historicalRecordsByExerciseId.get(workoutExercise.exercise_id) ?? { maxWeight: 0, volume: 0 }
-    const exerciseName = exercise?.name ?? 'Exercise'
-
-    totalVolume += exerciseVolume
-    completedSets += liftSets.length
-
-    if (maxWeight > previous.maxWeight) {
-      prs.push({
-        exerciseName,
-        kind: 'Max Weight',
-        value: maxWeight,
-        previous: previous.maxWeight,
-        unit: 'lb',
-      })
-    }
-
-    if (exerciseVolume > previous.volume) {
-      prs.push({
-        exerciseName,
-        kind: 'Volume',
-        value: exerciseVolume,
-        previous: previous.volume,
-        unit: 'lb',
-      })
-    }
-  }
-
-  return {
-    totalVolume,
-    completedSets,
-    durationSeconds: Math.max(0, Math.round((Date.now() - new Date(workout.started_at).getTime()) / 1000)),
-    prs,
-  }
-}
-
-function isLiftSet(set: WorkoutSet): boolean {
-  return Boolean(set.is_completed && set.weight && set.reps)
-}
-
 function formatDuration(totalSeconds: number): string {
   const hours = Math.floor(totalSeconds / 3600)
   const minutes = Math.floor((totalSeconds % 3600) / 60)
   if (hours > 0) return `${hours}h ${minutes}m`
   return `${minutes}m`
-}
-
-function formatNumber(value: number): string {
-  return new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(value)
 }

@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
+import { buildAnalyticsSummary, isLiftSet } from '../lib/analyticsSummary'
+import { groupBy } from '../lib/collections'
+import { formatNumber } from '../lib/formatters'
+import type { Exercise, Workout, WorkoutExercise, WorkoutSet } from '../lib/types'
+import { measureLifts } from '../lib/workoutRecords'
+import { AnalyticsOverview } from './AnalyticsOverview'
 import { MaxWeightProgressChart } from './charts/MaxWeightProgressChart'
+import type { ExerciseSession } from './charts/types'
 import { VolumeProgressChart } from './charts/VolumeProgressChart'
 import { WorkoutHeatmap } from './charts/WorkoutHeatmap'
-import { AnalyticsOverview } from './AnalyticsOverview'
-import type { ExerciseSession } from './charts/types'
-import { MetricCard, Select, SurfaceCard } from './ui'
-import { buildAnalyticsSummary } from '../lib/analyticsSummary'
-import type { Exercise, Workout, WorkoutExercise, WorkoutSet } from '../lib/types'
+import { MetricCard, SectionHeader, Select } from './ui'
 
 type AnalyticsPageProps = {
   exercises: Exercise[]
@@ -19,7 +22,6 @@ export function AnalyticsPage({ exercises, workouts, workoutExercises, sets }: A
   const [selectedExerciseId, setSelectedExerciseId] = useState('')
   const [insightsPeriodDays, setInsightsPeriodDays] = useState<number | null>(30)
 
-  const exerciseById = useMemo(() => new Map(exercises.map((exercise) => [exercise.id, exercise])), [exercises])
   const workoutById = useMemo(() => new Map(workouts.map((workout) => [workout.id, workout])), [workouts])
   const setsByWorkoutExerciseId = useMemo(() => groupBy(sets, (set) => set.workout_exercise_id), [sets])
 
@@ -50,8 +52,6 @@ export function AnalyticsPage({ exercises, workouts, workoutExercises, sets }: A
     setSelectedExerciseId(exercisesWithHistory[0]?.id ?? '')
   }, [exercisesWithHistory, selectedExerciseId])
 
-  const selectedExercise = exerciseById.get(selectedExerciseId) ?? null
-
   const sessions = useMemo(() => {
     if (!selectedExerciseId) return []
 
@@ -61,16 +61,15 @@ export function AnalyticsPage({ exercises, workouts, workoutExercises, sets }: A
         const workout = workoutById.get(item.workout_id)
         if (!workout?.completed_at) return null
 
-        const itemSets = (setsByWorkoutExerciseId.get(item.id) ?? []).filter(isLiftSet)
-        if (!itemSets.length) return null
+        const lifts = measureLifts(setsByWorkoutExerciseId.get(item.id) ?? [])
+        if (!lifts) return null
 
-        const dateValue = workout.completed_at
-        const volume = itemSets.reduce((total, set) => total + (set.weight ?? 0) * (set.reps ?? 0), 0)
-        const maxWeight = Math.max(...itemSets.map((set) => set.weight ?? 0))
-
+        const date = new Date(workout.completed_at)
+        const { volume, maxWeight } = lifts
         return {
-          date: new Date(dateValue),
-          label: new Date(dateValue).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+          id: item.id,
+          date,
+          label: date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
           volume,
           maxWeight,
         }
@@ -92,12 +91,8 @@ export function AnalyticsPage({ exercises, workouts, workoutExercises, sets }: A
         onPeriodChange={setInsightsPeriodDays}
       />
 
-      <SurfaceCard className="space-y-4">
-        <div>
-          <h2 className="text-xl font-semibold">Exercise Progress</h2>
-          <p className="mt-1 text-sm text-text-secondary">{selectedExercise ? selectedExercise.name : 'No logged lifts yet'}</p>
-        </div>
-
+      <section className="space-y-4">
+        <SectionHeader>Exercise progress</SectionHeader>
         {exercisesWithHistory.length ? (
           <>
             <Select value={selectedExerciseId} onChange={(event) => setSelectedExerciseId(event.target.value)} aria-label="Exercise">
@@ -110,17 +105,15 @@ export function AnalyticsPage({ exercises, workouts, workoutExercises, sets }: A
 
             <div className="grid grid-cols-2 gap-3">
               <MetricCard
-                label="Best Volume"
+                label="Best volume (lb)"
                 value={bestVolume ? formatNumber(bestVolume.volume) : '0'}
                 detail={bestVolume?.label ?? 'No data'}
-                className="border border-app-border"
                 valueClassName="text-2xl"
               />
               <MetricCard
-                label="Max Weight"
+                label="Max weight"
                 value={bestMaxWeight ? formatWeight(bestMaxWeight.maxWeight) : '0 lb'}
                 detail={bestMaxWeight?.label ?? 'No data'}
-                className="border border-app-border"
                 valueClassName="text-2xl"
               />
             </div>
@@ -129,31 +122,11 @@ export function AnalyticsPage({ exercises, workouts, workoutExercises, sets }: A
             <MaxWeightProgressChart sessions={sessions} />
           </>
         ) : (
-          <div className="rounded-card border border-app-border bg-surface-input p-6 text-center">
-            <h3 className="text-lg font-semibold">No lift history</h3>
-            <p className="mt-1 text-sm text-text-secondary">Complete sets with weight and reps to build exercise analytics.</p>
-          </div>
+          <p className="text-sm text-text-secondary">Log a set with weight and reps to see your progress.</p>
         )}
-      </SurfaceCard>
+      </section>
     </div>
   )
-}
-
-function groupBy<T>(items: T[], getKey: (item: T) => string) {
-  const map = new Map<string, T[]>()
-  for (const item of items) {
-    const key = getKey(item)
-    map.set(key, [...(map.get(key) ?? []), item])
-  }
-  return map
-}
-
-function isLiftSet(set: WorkoutSet) {
-  return Boolean(set.is_completed && set.weight && set.reps)
-}
-
-function formatNumber(value: number) {
-  return new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(value)
 }
 
 function formatWeight(value: number) {

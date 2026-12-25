@@ -26,7 +26,7 @@ export function RestTimer({ endAt, onClear }: { endAt: number; onClear: () => vo
   if (!remainingMs) return null
 
   return (
-    <div className="flex items-center justify-between rounded-2xl border border-accent-done/20 bg-surface-success px-4 py-3 text-sm">
+    <div className="flex items-center justify-between rounded-button border border-accent-done/20 bg-surface-success px-4 py-3 text-sm">
       <div>
         <div className="font-semibold text-accent-done">Rest timer running</div>
         <div className="text-text-secondary">{formatRestDuration(seconds)} remaining</div>

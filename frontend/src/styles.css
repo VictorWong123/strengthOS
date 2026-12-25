@@ -5,7 +5,7 @@
 @layer base {
   :root {
     color-scheme: light;
-    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+    @apply font-sans;
   }
 
   * {
@@ -50,12 +50,20 @@
     min-height: 100vh;
   }
 
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent-blue;
+  }
+
   ::selection {
     @apply bg-accent-blue/20;
   }
 }
 
 @layer components {
+  .item-title {
+    @apply text-[17px] font-semibold;
+  }
+
   .touch-target {
     @apply min-h-11 min-w-11;
   }
@@ -78,4 +86,10 @@
     -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
   }
+}
+
+@keyframes quest-pop {
+  0% { transform: scale(.7) rotate(-12deg); }
+  55% { transform: scale(1.22) rotate(8deg); }
+  100% { transform: scale(1) rotate(0); }
 }
