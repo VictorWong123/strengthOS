@@ -10,21 +10,34 @@ export function useQuests(page: string) {
   const [receipt, setReceipt] = useState<QuestState | null>(null)
   const request = useRef(0)
   const changing = useRef(false)
+  const pending = useRef<number | null>(null)
 
   const sync = useCallback(async (reviewedWorkoutId?: string, change?: QuestChange) => {
-    // A visibility refresh must not supersede a pending edit or hide its reward.
-    if (changing.current && !change && !reviewedWorkoutId) return null
     const id = ++request.current
-    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone
-    const result = change
-      ? await supabase.rpc('change_workout_quest', { p_timezone: timezone, p_change: change })
-      : await supabase.rpc('sync_workout_quests', { p_timezone: timezone, p_reviewed_workout_id: reviewedWorkoutId })
+    pending.current = id
+    let state: QuestState | null = null
+    try {
+      const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone
+      const result = change
+        ? await supabase.rpc('change_workout_quest', { p_timezone: timezone, p_change: change })
+        : await supabase.rpc('sync_workout_quests', { p_timezone: timezone, p_reviewed_workout_id: reviewedWorkoutId })
+      state = result.data as QuestState | null
+    } catch {
+      // Network failures use the same retry path as a rejected RPC.
+    } finally {
+      if (pending.current === id) pending.current = null
+    }
     if (id !== request.current) return null
-    const state = result.data as QuestState | null
     if (!change || state) setFailed(!state)
     if (state) setData(state)
     return state
   }, [])
+
+  // Mount, reconnect, and visibility events can arrive together. A background
+  // read must never supersede an in-flight review, edit, or workout receipt.
+  const refresh = useCallback(() => {
+    if (pending.current !== request.current && !changing.current) void sync()
+  }, [sync])
 
   const changeQuest = useCallback(async (change: QuestChange) => {
     if (changing.current) return false
@@ -42,39 +55,40 @@ export function useQuests(page: string) {
   const home = page === 'home'
   useEffect(() => {
     if (page !== 'workout') setReceipt(null)
-    if (home) void sync()
+    if (home) refresh()
     else setDetailsOpen(false)
     return () => {
       // A delayed completion response must not reappear on a later visit.
       if (page === 'workout') request.current++
     }
-  }, [home, page, sync])
+  }, [home, page, refresh])
 
   const resetDelay = data && nextReset(data) - Date.parse(data.asOf)
   useEffect(() => {
     if (!home) return
     const timer = resetDelay && resetDelay > 0
-      ? window.setTimeout(() => void sync(), resetDelay + 1000)
+      ? window.setTimeout(refresh, resetDelay + 1000)
       : undefined
-    function refresh() {
-      if (!document.hidden) void sync()
+    function onVisible() {
+      if (!document.hidden) refresh()
     }
-    document.addEventListener('visibilitychange', refresh)
+    document.addEventListener('visibilitychange', onVisible)
     window.addEventListener('online', refresh)
     return () => {
       window.clearTimeout(timer)
-      document.removeEventListener('visibilitychange', refresh)
+      document.removeEventListener('visibilitychange', onVisible)
       window.removeEventListener('online', refresh)
     }
-  }, [home, resetDelay, sync])
+  }, [home, resetDelay, refresh])
 
   async function afterWorkout() {
-    setReceipt(await sync())
+    const state = await sync()
+    if (state) setReceipt(state)
   }
 
   return {
     data, failed, receipt, afterWorkout, detailsOpen, setDetailsOpen, changeQuest,
-    retry: () => void sync(),
+    retry: refresh,
     reviewWorkout: (workoutId: string) => void sync(workoutId),
   }
 }

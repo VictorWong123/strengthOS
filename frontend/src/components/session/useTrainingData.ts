@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { groupBy } from '../../lib/collections'
 import { loadExerciseCatalog } from '../../lib/exerciseCatalog'
 import { supabase } from '../../lib/supabase'
@@ -8,6 +8,7 @@ import { useRoutineOrder } from '../routines/useRoutineOrder'
 
 // Owned by the keyed session so switching tabs doesn't refetch data or lose edits.
 export function useTrainingData(userId: string) {
+  const activeLoad = useRef<Promise<void> | null>(null)
   const [isInitialLoading, setIsInitialLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [exercises, setExercises] = useState<Exercise[]>([])
@@ -31,7 +32,21 @@ export function useTrainingData(userId: string) {
     void loadData()
   }, [userId])
 
-  async function loadData() {
+  // The session is keyed by account. Concurrent mounts or retries should
+  // share one set of paginated reads for this account.
+  function loadData() {
+    activeLoad.current ??= loadTrainingData()
+      .catch((error: unknown) => {
+        setLoadError(error instanceof Error ? error.message : 'Couldn’t load training data.')
+      })
+      .finally(() => {
+        activeLoad.current = null
+        setIsInitialLoading(false)
+      })
+    return activeLoad.current
+  }
+
+  async function loadTrainingData() {
     setIsInitialLoading(true)
     setLoadError(null)
     const [catalog, history] = await Promise.all([
@@ -49,7 +64,6 @@ export function useTrainingData(userId: string) {
       setWorkouts(loadedWorkouts)
       await loadWorkoutChildren(loadedWorkouts)
     }
-    setIsInitialLoading(false)
   }
 
   // Routine writes should never refetch over edits to an active workout.

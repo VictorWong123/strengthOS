@@ -8,6 +8,7 @@ export const WORKOUT_SET_COLUMNS = 'id, workout_exercise_id, set_order, reps, we
 const ROUTINE_COLUMNS = 'id, user_id, name, notes, created_at, updated_at'
 const ROUTINE_EXERCISE_COLUMNS = 'id, routine_id, exercise_id, exercise_order, target_sets, target_reps, notes, created_at, target_rpe, rest_seconds, timer_enabled, superset_group'
 const CHILD_QUERY_ID_BATCH_SIZE = 100
+const MAX_CONCURRENT_BATCHES = 4
 
 // Fetch the complete list before an edit can replace a routine's exercises.
 export async function loadRoutines(supabase: SupabaseClient) {
@@ -55,16 +56,26 @@ async function loadSupabaseChildren<T>(
   order: string,
 ) {
   const data: T[] = []
-  for (let offset = 0; offset < ids.length; offset += CHILD_QUERY_ID_BATCH_SIZE) {
-    const batch = ids.slice(offset, offset + CHILD_QUERY_ID_BATCH_SIZE)
-    const result = await loadPages((from, to, options) =>
-      supabase.from(table).select(columns, options)
-        .in(foreignKey, batch)
-        .order(order).order('id')
-        .range(from, to),
-    )
-    if (result.error) return { data: null, error: result.error }
-    data.push(...(result.data as T[]))
+  const windowSize = CHILD_QUERY_ID_BATCH_SIZE * MAX_CONCURRENT_BATCHES
+  for (let offset = 0; offset < ids.length; offset += windowSize) {
+    const batches: string[][] = []
+    for (let i = offset; i < Math.min(ids.length, offset + windowSize); i += CHILD_QUERY_ID_BATCH_SIZE) {
+      batches.push(ids.slice(i, i + CHILD_QUERY_ID_BATCH_SIZE))
+    }
+    // Keep page reads sequential within each batch. Promise.all restores batch
+    // order even when the final, smaller request arrives first.
+    const results = await Promise.all(batches.map((batch) =>
+      loadPages((from, to, options) =>
+        supabase.from(table).select(columns, options)
+          .in(foreignKey, batch)
+          .order(order).order('id')
+          .range(from, to),
+      ),
+    ))
+    for (const result of results) {
+      if (result.error) return { data: null, error: result.error }
+      data.push(...(result.data as T[]))
+    }
   }
   return { data, error: null }
 }
