@@ -51,7 +51,7 @@ export function SessionApp({ session }: { session: Session }) {
   const loading = {
     isLoading: data.isInitialLoading,
     loadError: data.loadError,
-    onRetry: () => void data.loadData(true),
+    onRetry: () => void data.loadData(),
   }
 
   return (

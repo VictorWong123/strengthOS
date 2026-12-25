@@ -9,7 +9,7 @@ import { supabase } from '../../lib/supabase'
 import type { Exercise } from '../../lib/types'
 import type { ActionContext } from '../session/actionContext'
 
-export function useRoutineEditor({ data, userId, setStatus, reportError, navigate }: ActionContext, route: Route) {
+export function useRoutineEditor({ data, setStatus, reportError, navigate }: ActionContext, route: Route) {
   const { exerciseById, routineById, routineExercisesByRoutineId, isInitialLoading, loadError } = data
   // Keep unsaved edits in this signed-in session, independently for each editor.
   const [routineDrafts, setRoutineDrafts] = useState(() => new Map<string, RoutineDraft>())
@@ -55,11 +55,10 @@ export function useRoutineEditor({ data, userId, setStatus, reportError, navigat
 
     setIsSavingRoutine(true)
     try {
-      const previous = routineDraft.routineId ? routineExercisesByRoutineId.get(routineDraft.routineId) : undefined
-      const result = await saveRoutineDraft(supabase, userId, routineDraft, previous ?? [])
+      const result = await saveRoutineDraft(supabase, routineDraft)
       if (result.error) return reportError(result.error)
 
-      await data.loadData(false)
+      await data.refreshRoutines()
       if (!routineDraft.routineId) {
         const id = result.id
         data.updateOrder((current) => [id, ...current.filter((item) => item !== id)])

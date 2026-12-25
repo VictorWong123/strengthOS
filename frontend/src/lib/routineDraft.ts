@@ -43,7 +43,7 @@ function buildDraftRoutineExercise(item: RoutineExercise, exercise: Exercise | n
     exercise,
     minReps: target.minReps,
     maxReps: target.maxReps,
-    targetRpe: target.rpe,
+    targetRpe: target.rpe || String(item.target_rpe ?? ''),
   }
 }
 
@@ -55,6 +55,10 @@ export function appendExercise(draft: RoutineDraft, exercise: Exercise, id: stri
     exercise_order: draft.exercises.length,
     target_sets: null,
     target_reps: null,
+    target_rpe: null,
+    rest_seconds: null,
+    timer_enabled: true,
+    superset_group: null,
     notes: null,
     created_at: createdAt,
   }, exercise)
@@ -80,21 +84,26 @@ export function removeExercise(draft: RoutineDraft, id: string) {
   return reindex(draft, draft.exercises.filter((item) => item.id !== id))
 }
 
-// Both copies and edits assign new database IDs and use the current list order.
-export function routineExerciseRows(routineId: string, exercises: RoutineExercise[]) {
-  return exercises.map((item, index) => ({
-    routine_id: routineId,
+// Keep settings that the editor does not expose when replacing exercise rows.
+export function routineExerciseRow(item: RoutineExercise) {
+  return {
     exercise_id: item.exercise_id,
-    exercise_order: index,
     target_sets: item.target_sets,
     target_reps: item.target_reps,
     notes: item.notes,
-  }))
+    target_rpe: item.target_rpe,
+    rest_seconds: item.rest_seconds,
+    timer_enabled: item.timer_enabled,
+    superset_group: item.superset_group,
+  }
 }
 
-export function draftExerciseRows(routineId: string, draft: RoutineDraft) {
-  return routineExerciseRows(routineId, draft.exercises.map((item) => ({
-    ...item,
-    target_reps: formatRoutineTarget({ minReps: item.minReps, maxReps: item.maxReps, rpe: item.targetRpe }),
-  })))
+export function draftExerciseRow(item: DraftRoutineExercise) {
+  const rpe = item.targetRpe.trim().replace(/^@\s*/, '')
+  const effort = Number(rpe)
+  return {
+    ...routineExerciseRow(item),
+    target_reps: formatRoutineTarget({ minReps: item.minReps, maxReps: item.maxReps, rpe }),
+    target_rpe: effort >= 1 && effort <= 10 ? effort : null,
+  }
 }

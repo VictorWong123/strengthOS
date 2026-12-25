@@ -49,6 +49,7 @@ export function RoutineExerciseCard({
         />
         <NumberField
           label="RPE"
+          decimal
           value={item.targetRpe}
           onChange={(value) => onExerciseFieldChange(item.id, { targetRpe: value })}
         />
@@ -78,11 +79,18 @@ export function RoutineExerciseCard({
   )
 }
 
-function NumberField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+type NumberFieldProps = {
+  label: string
+  value: string
+  onChange: (value: string) => void
+  decimal?: boolean
+}
+
+function NumberField({ label, value, onChange, decimal }: NumberFieldProps) {
   return (
     <Field label={label}>
       <Input
-        inputMode="numeric"
+        inputMode={decimal ? 'decimal' : 'numeric'}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />

@@ -21,6 +21,9 @@ export function parseRoutineTarget(targetReps: string | null): RoutineTarget {
     return { minReps: '', maxReps: '', rpe: '' }
   }
 
+  const effortOnly = targetReps.match(/^\s*@\s*(\d+(?:\.\d+)?)\s*$/)
+  if (effortOnly) return { minReps: '', maxReps: '', rpe: effortOnly[1] }
+
   const match = targetReps.match(/^\s*(\d+)(?:\s*-\s*(\d+))?(?:\s*@\s*(\d+(?:\.\d+)?))?\s*$/)
   if (!match) {
     return { minReps: targetReps.trim(), maxReps: '', rpe: '' }

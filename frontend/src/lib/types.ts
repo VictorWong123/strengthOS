@@ -66,6 +66,10 @@ export type RoutineExercise = {
   exercise_order: number
   target_sets: number | null
   target_reps: string | null
+  target_rpe: number | null
+  rest_seconds: number | null
+  timer_enabled: boolean
+  superset_group: string | null
   notes: string | null
   created_at: string
 }

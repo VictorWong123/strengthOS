@@ -33,7 +33,7 @@ export function useRoutineList(
     if (result.error) return reportError(result.error)
 
     setStatus(null)
-    await data.loadData(false)
+    await data.refreshRoutines()
     updateOrder((current) => insertAfter(current, routine.id, result.id))
     setSelectedRoutineId(null)
   }
