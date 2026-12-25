@@ -84,7 +84,7 @@ npm run dev
 
 ## Weekly and monthly quests
 
-Apply the twelve migrations from `20261225020000` through `20261225022100` in order before releasing the frontend. Migration `20261225020700` activates the new catalog. The last four optimize progress checks and let a planned return visit count toward both periods. Previously displayed quests keep their original targets and progress until each period resets. Existing balances and outfits carry over.
+Apply the twelve migrations from `20261225050553` through `20261225055018` in order before releasing the frontend. Migration `20261225055002` activates the new catalog. The last four optimize progress checks and let a planned return visit count toward both periods. Previously displayed quests keep their original targets and progress until each period resets. Existing balances and outfits carry over.
 
 - Weeks start on Sunday and months on the first, using the account’s saved time zone. The first sync saves the draw. Refreshing or switching devices keeps it in place.
 - Each week has a quick goal and two goals that require returning on another day. The draw excludes the previous week and prefers goals absent for three weeks.
