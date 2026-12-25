@@ -48,7 +48,7 @@ For Google sign-in, email confirmation, password recovery, and exact redirect al
 
 ## Setup
 
-Apply the Supabase migrations in `supabase/migrations`.
+Apply the [Supabase migrations](supabase/migrations) in filename order before deploying the frontend. The [routine save migration](supabase/migrations/20261224235857_save_routines_atomically.sql) provides the `save_routine` RPC used to create, edit and duplicate a routine with all its exercises in one transaction.
 
 Install backend dependencies:
 
@@ -84,7 +84,7 @@ npm run dev
 
 ## Workout quests
 
-Apply [the avatar and points migration](supabase/migrations/20261224204252_workout_quests_and_wardrobe.sql) followed by [the quest rotation migration](supabase/migrations/20261224224645_rotate_workout_quests.sql) before deploying the frontend. No new environment variables or scheduled jobs are needed.
+The [avatar and points](supabase/migrations/20261224204252_workout_quests_and_wardrobe.sql), [quest rotation](supabase/migrations/20261224224645_rotate_workout_quests.sql) and [quest eligibility](supabase/migrations/20261224235859_freeze_quest_periods.sql) migrations require no new environment variables or scheduled jobs.
 
 Home shows a rotatable avatar, the two items currently worn and the next quest. The Quests button opens the full list. Existing balances and outfits carry over. There is no store or spending API.
 
@@ -94,6 +94,8 @@ Home shows a rotatable avatar, the two items currently worn and the next quest. 
 - To review a workout, open it in Recent Workouts. A review can count on a rest day. The server records a completed workout at most once per active review quest and only when that quest is open.
 
 The first device sets the account’s quest time zone. The authenticated `sync_workout_quests` RPC reconciles credits from the rollout week and month onward, including missed periods. The only inputs are the device time zone and an optional reviewed workout ID. No daily streak is required.
+
+When expanding the quest pool, insert new metrics and let Postgres set `published_at`. Use `available_from` to schedule a later release. A weekly draw includes only goals published and available by local Sunday midnight. A monthly draw uses the Sunday on or before the first day of the month so a week spanning two months keeps its original exclusions. Keep existing goal rows intact because late imports use them to reconstruct past draws.
 
 ## Exercise Catalog Sync
 
