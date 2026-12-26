@@ -1,6 +1,6 @@
 import { useRef, type ReactNode } from 'react'
 import { pendingReviews, type ReviewLinks } from '../lib/quests'
-import type { Workout } from '../lib/types'
+import type { Workout, WorkoutSet } from '../lib/types'
 import type { WeeklySummary, WorkoutIndex } from '../lib/workoutSummary'
 import { RecentWorkouts } from './home/RecentWorkouts'
 import { WeeklyStats } from './home/WeeklyStats'
@@ -15,6 +15,12 @@ type HomePageProps = WorkoutIndex & {
   weeklySummary: WeeklySummary
   quests: Quests
   onOpenProfile: () => void
+  onDeleteWorkout: (workout: Workout) => Promise<string | null>
+  onUpdateWorkoutSet: (
+    workout: Workout,
+    set: WorkoutSet,
+    patch: Partial<Pick<WorkoutSet, 'weight' | 'reps'>>,
+  ) => Promise<string | null>
 }
 
 export function HomePage({
@@ -23,6 +29,8 @@ export function HomePage({
   weeklySummary,
   quests,
   onOpenProfile,
+  onDeleteWorkout,
+  onUpdateWorkoutSet,
   ...workoutIndex
 }: HomePageProps) {
   const recent = useRef<HTMLHeadingElement>(null)
@@ -57,6 +65,8 @@ export function HomePage({
         workouts={recentWorkouts}
         quests={quests.data}
         onReview={quests.reviewWorkout}
+        onDeleteWorkout={onDeleteWorkout}
+        onUpdateWorkoutSet={onUpdateWorkoutSet}
       />
     </div>
   )

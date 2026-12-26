@@ -2,10 +2,10 @@
 import { ChevronRight } from 'lucide-react'
 import { useMemo, useState, type Ref } from 'react'
 import { pendingReviews, type Cadence, type QuestState } from '../../lib/quests'
-import type { Workout, WorkoutExercise } from '../../lib/types'
+import type { Workout, WorkoutExercise, WorkoutSet } from '../../lib/types'
 import { buildWorkoutPreview, workoutDateMs, type WorkoutIndex } from '../../lib/workoutSummary'
 import { ReviewProgress } from '../quests/ReviewProgress'
-import { BottomSheet, SectionHeader } from '../ui'
+import { BottomSheet, ConfirmDialog, DeleteTextButton, PrimaryButton, SecondaryButton, SectionHeader } from '../ui'
 import { WorkoutDetails } from './WorkoutDetails'
 
 type RecentWorkoutsProps = WorkoutIndex & {
@@ -13,6 +13,12 @@ type RecentWorkoutsProps = WorkoutIndex & {
   workouts: Workout[]
   quests: QuestState | null
   onReview: (workoutId: string) => void
+  onDeleteWorkout: (workout: Workout) => Promise<string | null>
+  onUpdateWorkoutSet: (
+    workout: Workout,
+    set: WorkoutSet,
+    patch: Partial<Pick<WorkoutSet, 'weight' | 'reps'>>,
+  ) => Promise<string | null>
 }
 
 export function RecentWorkouts({
@@ -23,14 +29,41 @@ export function RecentWorkouts({
   exerciseById,
   quests,
   onReview,
+  onDeleteWorkout,
+  onUpdateWorkoutSet,
 }: RecentWorkoutsProps) {
   const [selection, setSelection] = useState<{ workout: Workout; reviewing: Cadence[] } | null>(null)
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false)
+  const [isDeleting, setIsDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
   const selectedWorkout = selection?.workout ?? null
 
   function openWorkout(workout: Workout) {
     const reviewing = pendingReviews(quests, workout)
     setSelection({ workout, reviewing })
     if (reviewing.length) onReview(workout.id)
+  }
+
+  function cancelDelete() {
+    if (isDeleting) return
+    setIsDeleteConfirmOpen(false)
+    setDeleteError(null)
+  }
+
+  async function confirmDelete() {
+    if (!selectedWorkout || isDeleting) return
+    setIsDeleting(true)
+    setDeleteError(null)
+    try {
+      const error = await onDeleteWorkout(selectedWorkout)
+      if (error) return setDeleteError(error)
+      setIsDeleteConfirmOpen(false)
+      setSelection(null)
+    } catch {
+      setDeleteError('Workout could not be deleted. Try again.')
+    } finally {
+      setIsDeleting(false)
+    }
   }
 
   return (
@@ -59,10 +92,19 @@ export function RecentWorkouts({
       </section>
 
       <BottomSheet
-        open={Boolean(selectedWorkout)}
+        open={Boolean(selectedWorkout && !isDeleteConfirmOpen)}
         onClose={() => setSelection(null)}
         title={selectedWorkout?.name || 'Workout'}
         description={selectedWorkout ? formatWorkoutDate(selectedWorkout) : undefined}
+        footer={selectedWorkout ? (
+          <DeleteTextButton
+            label="Delete workout"
+            onClick={() => {
+              setIsDeleteConfirmOpen(true)
+              setDeleteError(null)
+            }}
+          />
+        ) : undefined}
       >
         {selection && quests && (
           <ReviewProgress state={quests} periods={selection.reviewing} workoutId={selection.workout.id} />
@@ -72,9 +114,39 @@ export function RecentWorkouts({
             blocks={workoutExercisesByWorkoutId.get(selectedWorkout.id)}
             setsByWorkoutExerciseId={setsByWorkoutExerciseId}
             exerciseById={exerciseById}
+            onUpdateSet={(set, patch) => onUpdateWorkoutSet(selectedWorkout, set, patch)}
           />
         )}
       </BottomSheet>
+
+      <ConfirmDialog
+        open={isDeleteConfirmOpen}
+        onClose={cancelDelete}
+        title={`Delete ${selectedWorkout?.name || 'workout'}?`}
+        description={selectedWorkout ? formatWorkoutDate(selectedWorkout) : undefined}
+        footer={
+          <div className="flex gap-3">
+            <SecondaryButton className="flex-1" disabled={isDeleting} onClick={cancelDelete}>
+              Cancel
+            </SecondaryButton>
+            <PrimaryButton
+              className="flex-1 bg-accent-danger active:bg-red-800"
+              disabled={isDeleting}
+              onClick={() => void confirmDelete()}
+            >
+              {isDeleting ? 'Deleting…' : 'Delete'}
+            </PrimaryButton>
+          </div>
+        }
+      >
+        {deleteError ? (
+          <p role="alert" className="rounded-card bg-surface-danger p-3 text-sm text-accent-danger">{deleteError}</p>
+        ) : (
+          <p className="text-sm text-text-secondary">
+            This permanently deletes this workout, its exercises, and all logged sets. This action cannot be undone.
+          </p>
+        )}
+      </ConfirmDialog>
     </>
   )
 }

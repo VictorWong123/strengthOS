@@ -1,17 +1,19 @@
 // Resolve and total only the sets for the workout open in the detail sheet.
 import { useMemo } from 'react'
 import { formatNumber } from '../../lib/formatters'
-import type { WorkoutExercise } from '../../lib/types'
-import { buildWorkoutDetails, formatWorkoutSet, type WorkoutIndex } from '../../lib/workoutSummary'
+import type { WorkoutExercise, WorkoutSet } from '../../lib/types'
+import { buildWorkoutDetails, type WorkoutIndex } from '../../lib/workoutSummary'
 import { MetricCard } from '../ui'
+import { WorkoutSetRow } from './WorkoutSetRow'
 
 type WorkoutDetailsProps = {
   blocks: readonly WorkoutExercise[] | undefined
   setsByWorkoutExerciseId: WorkoutIndex['setsByWorkoutExerciseId']
   exerciseById: WorkoutIndex['exerciseById']
+  onUpdateSet: (set: WorkoutSet, patch: Partial<Pick<WorkoutSet, 'weight' | 'reps'>>) => Promise<string | null>
 }
 
-export function WorkoutDetails({ blocks, setsByWorkoutExerciseId, exerciseById }: WorkoutDetailsProps) {
+export function WorkoutDetails({ blocks, setsByWorkoutExerciseId, exerciseById, onUpdateSet }: WorkoutDetailsProps) {
   const { details, completedSets, totalVolume } = useMemo(
     () => buildWorkoutDetails(blocks, setsByWorkoutExerciseId, exerciseById),
     [blocks, setsByWorkoutExerciseId, exerciseById],
@@ -35,10 +37,12 @@ export function WorkoutDetails({ blocks, setsByWorkoutExerciseId, exerciseById }
             <div className="mt-3 space-y-2">
               {detail.sets.length ? (
                 detail.sets.map((set, index) => (
-                  <div key={set.id} className="grid grid-cols-[48px_1fr] gap-2 text-sm">
-                    <span className="text-text-muted">Set {index + 1}</span>
-                    <span className="text-text-secondary">{formatWorkoutSet(set)}</span>
-                  </div>
+                  <WorkoutSetRow
+                    key={set.id}
+                    set={set}
+                    displayOrder={index + 1}
+                    onUpdate={onUpdateSet}
+                  />
                 ))
               ) : (
                 <p className="text-sm text-text-secondary">No sets logged.</p>

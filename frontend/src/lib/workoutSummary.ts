@@ -112,7 +112,8 @@ export function buildWorkoutDetails(
 
 export function formatWorkoutSet(set: WorkoutSet) {
   const status = set.is_completed ? '' : ' planned'
-  if (set.weight && set.reps) return `${formatNumber(set.weight)} lb x ${set.reps}${status}`
-  if (set.reps) return `${set.reps} reps${status}`
+  if (set.weight !== null && set.reps !== null) return `${formatNumber(set.weight)} lb x ${set.reps}${status}`
+  if (set.weight !== null) return `${formatNumber(set.weight)} lb${status}`
+  if (set.reps !== null) return `${set.reps} reps${status}`
   return set.is_completed ? 'Completed' : 'Not completed'
 }
